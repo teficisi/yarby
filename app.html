@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pagos recibidos</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/config.js"></script>
+</head>
+<body>
+
+<header class="app-barra">
+  <div class="app-barra-interior">
+    <span class="app-marca">Control de pagos</span>
+    <span class="rol-insignia" id="insignia-rol">—</span>
+    <span class="app-espaciador"></span>
+    <select class="campo-entrada" id="sel-mes" style="width:auto"></select>
+    <button class="boton" id="btn-tema" title="Cambiar tema" aria-label="Cambiar tema"
+            style="width:38px;padding:0">◐</button>
+    <button class="perfil-boton-avatar" id="btn-perfil" title="Mi perfil" aria-label="Mi perfil">··</button>
+  </div>
+  <nav class="app-nav" id="nav" role="tablist"></nav>
+</header>
+
+<main class="app-cuerpo">
+
+  <!-- Estado de la lectura automática -->
+  <div class="lectura" id="lectura">
+    <div><span class="lectura-punto" id="lectura-punto"></span><span class="tenue" id="lectura-texto"></span></div>
+    <button class="boton boton-chico" id="btn-refrescar">Actualizar ahora</button>
+  </div>
+  <div class="aviso aviso-error oculto" id="lectura-alerta"></div>
+
+  <!-- ====================== PAGOS ====================== -->
+  <section id="seccion-pagos">
+
+    <!-- Banner de bienvenida. Lo ven los tres roles. El QR lleva a los
+         tutoriales; si cambia, se cambia la imagen y nada más. -->
+    <figure class="bienvenida">
+      <picture>
+        <source srcset="img/bienvenida.webp" type="image/webp">
+        <img src="img/bienvenida.jpg" width="1241" height="243" loading="eager"
+             alt="Bienvenido. Si tienes alguna duda del sistema revisa los tutoriales escaneando el QR. En caso de dificultades mayores contáctate con el Área de Sistemas.">
+      </picture>
+    </figure>
+
+    <div class="indicadores" id="indicadores" style="margin-bottom:16px"></div>
+
+    <div class="panel">
+      <div class="panel-cabecera">
+        <div class="filtros" id="filtros-estado">
+          <button class="filtro-pastilla" data-estado="pendiente"  aria-pressed="true">Sin verificar</button>
+          <button class="filtro-pastilla" data-estado="todos"      aria-pressed="false">Todos</button>
+          <button class="filtro-pastilla" data-estado="verificado" aria-pressed="false">Verificados</button>
+          <button class="filtro-pastilla" data-estado="enviado"    aria-pressed="false">Enviados</button>
+        </div>
+        <div class="filtros">
+          <input class="campo-entrada filtro-busqueda" id="busqueda"
+                 placeholder="Buscar código, monto o nombre">
+          <select class="campo-entrada" id="sel-canal" style="width:auto">
+            <option value="">Todos los canales</option>
+            <option value="yape">Yape</option>
+            <option value="plin">Plin</option>
+            <option value="transferencia">Transferencia</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pagos-rejilla" id="rejilla"></div>
+      <div class="vacio oculto" id="vacio"></div>
+      <p class="tenue" id="pie-rejilla" style="margin-top:13px"></p>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2 style="margin-bottom:13px">Por canal</h2>
+      <div class="canales" id="canales"></div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2 style="margin-bottom:4px" id="titulo-por-asesor">Por asesor</h2>
+      <p class="mini" id="sub-por-asesor"></p>
+      <div id="por-asesor" style="margin-top:13px"></div>
+    </div>
+  </section>
+
+  <!-- ====================== OTRAS SECCIONES ====================== -->
+  <section id="seccion-asesores"  class="oculto"></section>
+  <section id="seccion-actividad" class="oculto"></section>
+  <section id="seccion-reportes"  class="oculto"></section>
+  <section id="seccion-simulador" class="oculto"></section>
+
+</main>
+
+<!-- ====================== PERFIL ====================== -->
+<aside class="perfil-panel" id="perfil-panel" aria-hidden="true">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <h2>Mi perfil</h2>
+    <button class="boton-enlace" id="btn-cerrar-perfil">Cerrar</button>
+  </div>
+  <div id="perfil-contenido"></div>
+</aside>
+
+<script type="module">
+import { sb, exigirSesion, salir, puede, aplicarTema, temaGuardado, guardarTema,
+         encogerImagen, guardarFoto, quitarFoto } from "./js/auth.js";
+import {
+  listarPagos, escucharCambios, resumir, porCanal, porAsesor,
+  soles, mesActual, nombreDelMes, mesesDisponibles, fechaHora
+} from "./js/datos.js";
+import { tarjetaDePago, filtrar, el, boton } from "./js/pagos.js";
+
+let perfil = null;
+let pagos = [];
+let mes = mesActual();
+let estadoFiltro = "pendiente";
+
+/* La lectura automática del banco todavía no está conectada.
+   Cuando lo esté, esta variable guarda la hora de la última lectura. */
+let ultimaLectura = null;
+
+/* ============ ARRANQUE ============ */
+aplicarTema(temaGuardado());
+
+perfil = await exigirSesion();
+if (perfil) {
+  aplicarTema(perfil.tema || temaGuardado());
+  pintarIdentidad();
+  construirNav();
+  await recargar();
+  escucharCambios(() => recargar());
+  setInterval(pintarLectura, 30000);
+}
+
+/* ============ IDENTIDAD ============ */
+function pintarIdentidad() {
+  const info = window.CONFIG.ROLES[perfil.rol] || { nombre: perfil.rol, color: "#888", clase: "" };
+  const insignia = document.getElementById("insignia-rol");
+  insignia.textContent = info.nombre + " · " + perfil.rol;
+  insignia.className = "rol-insignia " + info.clase;
+  document.documentElement.style.setProperty("--color-rol", info.color);
+
+  const avatar = document.getElementById("btn-perfil");
+  avatar.textContent = (perfil.nombres[0] || "") + (perfil.apellidos[0] || "");
+  if (perfil.foto_url) {
+    avatar.textContent = "";
+    const img = document.createElement("img");
+    img.src = perfil.foto_url;
+    img.alt = "";
+    avatar.appendChild(img);
+  }
+}
+
+/* ============ NAVEGACIÓN SEGÚN ROL ============ */
+/* Cada pestaña se arma la primera vez que se abre, no antes. */
+const yaArmada = {};
+
+function construirNav() {
+  const pestanas = [{ id: "pagos", texto: "Pagos" }];
+  if (puede.administrarAsesores(perfil)) pestanas.push({ id: "asesores",  texto: "Asesores"  });
+  if (puede.verActividad(perfil))        pestanas.push({ id: "actividad", texto: "Actividad" });
+  pestanas.push({ id: "reportes", texto: "Reportes" });
+  if (puede.esFix(perfil))               pestanas.push({ id: "simulador", texto: "Simulación" });
+
+  const nav = document.getElementById("nav");
+  nav.innerHTML = "";
+  pestanas.forEach((p, i) => {
+    const b = el("button", "app-nav-boton", p.texto);
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(i === 0));
+    b.onclick = () => abrirPestana(p.id, pestanas, nav, b);
+    nav.appendChild(b);
+  });
+}
+
+/* Cada pestaña trae su módulo al abrirse. Si un archivo falta o falla,
+   se cae ESA pestaña y nada más: el resto de la aplicación sigue viva. */
+const MODULOS = {
+  asesores:  { archivo: "./js/asesores.js",  funcion: "pintarAsesores"  },
+  actividad: { archivo: "./js/actividad.js", funcion: "pintarActividad" },
+  reportes:  { archivo: "./js/reportes.js",  funcion: "pintarReportes"  },
+  simulador: { archivo: "./js/simulador.js", funcion: "pintarSimulador" }
+};
+
+async function abrirPestana(id, pestanas, nav, boton) {
+  pestanas.forEach(q => document.getElementById("seccion-" + q.id).classList.add("oculto"));
+  const seccion = document.getElementById("seccion-" + id);
+  seccion.classList.remove("oculto");
+  nav.querySelectorAll(".app-nav-boton")
+     .forEach(x => x.setAttribute("aria-selected", String(x === boton)));
+
+  if (id === "pagos") return;
+
+  /* Asesores se repinta siempre, porque depende del mes en pantalla */
+  if (id !== "asesores" && yaArmada[id]) return;
+
+  const m = MODULOS[id];
+  if (!m) return;
+
+  try {
+    const modulo = await import(m.archivo);
+    const pintar = modulo[m.funcion];
+    if (typeof pintar !== "function") throw new Error("El archivo no exporta " + m.funcion);
+
+    if (id === "asesores")        await pintar(seccion, perfil, mes);
+    else if (id === "simulador")  await pintar(seccion, perfil, recargar);
+    else                          await pintar(seccion, perfil);
+
+    yaArmada[id] = true;
+  } catch (e) {
+    yaArmada[id] = false;
+    seccion.innerHTML = "";
+    const caja = el("div", "panel");
+    caja.appendChild(el("h2", null, "Esta sección no cargó"));
+    caja.appendChild(el("p", null,
+      "Falta el archivo " + m.archivo.replace("./", "") + " o tiene un error. " +
+      "Súbelo a GitHub y recarga con Ctrl+Shift+R. El resto de la aplicación funciona igual."));
+    caja.appendChild(el("div", "aviso-detalle", "Detalle técnico: " + e.message));
+    seccion.appendChild(caja);
+  }
+}
+
+/* ============ DATOS ============ */
+async function recargar() {
+  pagos = await listarPagos(mes);
+  pintarSelectorMes();
+  pintarIndicadores();
+  pintarRejilla();
+  pintarCanales();
+  pintarPorAsesor();
+  pintarLectura();
+}
+
+function pintarSelectorMes() {
+  const sel = document.getElementById("sel-mes");
+  const lista = mesesDisponibles(pagos);
+  if (!lista.includes(mes)) lista.unshift(mes);
+  const clave = lista.join(",");
+  if (sel.dataset.clave !== clave) {
+    sel.dataset.clave = clave;
+    sel.innerHTML = "";
+    lista.forEach(m => {
+      const o = document.createElement("option");
+      o.value = m; o.textContent = nombreDelMes(m);
+      sel.appendChild(o);
+    });
+  }
+  sel.value = mes;
+}
+
+function pintarIndicadores() {
+  const r = resumir(pagos);
+  const caja = document.getElementById("indicadores");
+  caja.innerHTML = "";
+  agregarIndicador(caja, "Sin verificar", String(r.pendientes), r.pendientes > 0);
+  agregarIndicador(caja, "Total del mes", soles(r.total));
+  agregarIndicador(caja, "Operaciones", String(r.operaciones));
+  agregarIndicador(caja, "Ticket promedio", r.operaciones ? soles(r.ticket) : "—");
+}
+
+function agregarIndicador(padre, rotulo, valor, urgente) {
+  const d = el("div", "indicador" + (urgente ? " urgente" : ""));
+  d.appendChild(el("div", "indicador-valor", valor));
+  d.appendChild(el("div", "indicador-rotulo", rotulo));
+  padre.appendChild(d);
+}
+
+function pintarRejilla() {
+  const visibles = filtrar(pagos, {
+    estado: estadoFiltro,
+    canal: document.getElementById("sel-canal").value,
+    texto: document.getElementById("busqueda").value,
+    perfilId: perfil.id
+  });
+
+  const rejilla = document.getElementById("rejilla");
+  rejilla.innerHTML = "";
+  visibles.forEach(p => rejilla.appendChild(tarjetaDePago(p, perfil, recargar)));
+
+  const vacio = document.getElementById("vacio");
+  vacio.classList.toggle("oculto", visibles.length > 0);
+  if (!visibles.length) {
+    const q = document.getElementById("busqueda").value.trim();
+    vacio.textContent = q
+      ? "No hay ningún pago que coincida con «" + q + "». Si el cliente dice que pagó, espera 2 minutos y busca otra vez. Si sigue sin salir, ese pago no existe."
+      : (pagos.length ? "Nada en esta vista." : "Todavía no hay pagos este mes.");
+  }
+  document.getElementById("pie-rejilla").textContent =
+    pagos.length ? "Mostrando " + visibles.length + " de " + pagos.length + " pagos del mes." : "";
+}
+
+function pintarCanales() {
+  const datos = porCanal(pagos);
+  const total = Object.values(datos).reduce((s, c) => s + c.total, 0);
+  const caja = document.getElementById("canales");
+  caja.innerHTML = "";
+
+  ["yape", "plin", "transferencia", "otro"].forEach(clave => {
+    const c = datos[clave] || { nombre: clave, color: "#888", n: 0, total: 0 };
+    const d = el("div", "canal-caja");
+    const cab = el("div", "tenue");
+    const punto = el("span", "canal-punto");
+    punto.style.background = c.color;
+    cab.appendChild(punto);
+    cab.appendChild(el("span", null, c.nombre));
+    d.appendChild(cab);
+    d.appendChild(el("div", "canal-total", soles(c.total)));
+    d.appendChild(el("div", "mini",
+      c.n + (c.n === 1 ? " operación" : " operaciones") +
+      (total > 0 ? " · " + Math.round(c.total / total * 100) + "%" : "")));
+    caja.appendChild(d);
+  });
+}
+
+/* ============ POR ASESOR ============ */
+/* Un administrador ve a todos. Un TEAM ve solo lo suyo, con fecha y hora. */
+function pintarPorAsesor() {
+  const caja     = document.getElementById("por-asesor");
+  const titulo   = document.getElementById("titulo-por-asesor");
+  const subtitulo= document.getElementById("sub-por-asesor");
+  caja.innerHTML = "";
+
+  if (!puede.esAdmin(perfil)) {
+    titulo.textContent = "Mis yapes verificados";
+    const mios = pagos
+      .filter(p => p.verificado_por === perfil.id)
+      .sort((a, b) => new Date(b.verificado_en) - new Date(a.verificado_en));
+
+    subtitulo.textContent = mios.length
+      ? mios.length + (mios.length === 1 ? " pago verificado por ti este mes." : " pagos verificados por ti este mes.")
+      : "Todavía no has verificado ningún pago este mes.";
+
+    if (!mios.length) { caja.appendChild(el("div", "vacio", "Cuando verifiques un pago, aparecerá aquí con su fecha y hora.")); return; }
+
+    const lista = el("div", "mios-lista");
+    mios.forEach(p => {
+      const fila = el("div", "mios-fila");
+      const izq = el("div");
+      izq.appendChild(el("div", "mios-monto", soles(p.monto)));
+      izq.appendChild(el("div", "mini", (p.nombre_remitente || "—") + " · " + (p.canal_nombre || p.canal)));
+      fila.appendChild(izq);
+      const der = el("div", "mios-derecha");
+      der.appendChild(el("div", "mios-fecha", fechaHora(p.verificado_en)));
+      der.appendChild(el("div", "mini", "Cód. " + (p.cod_operacion || p.cod_seguridad || "—")));
+      fila.appendChild(der);
+      lista.appendChild(fila);
+    });
+    caja.appendChild(lista);
+    return;
+  }
+
+  titulo.textContent = "Por asesor";
+  const datos = Object.values(porAsesor(pagos)).sort((a, b) => b.n - a.n);
+  subtitulo.textContent = datos.length
+    ? "Quién verificó cuánto este mes."
+    : "Nadie ha verificado pagos este mes.";
+
+  if (!datos.length) { caja.appendChild(el("div", "vacio", "Sin verificaciones este mes.")); return; }
+
+  const mayor = Math.max(...datos.map(d => d.n));
+  const grafico = el("div", "grafico");
+  datos.forEach(d => {
+    const fila = el("div", "grafico-fila");
+    fila.appendChild(el("div", "grafico-rotulo", d.nombre));
+    const pista = el("div", "grafico-pista");
+    const barra = el("div", "grafico-barra");
+    barra.style.width = Math.round(d.n / mayor * 100) + "%";
+    pista.appendChild(barra);
+    fila.appendChild(pista);
+    fila.appendChild(el("div", "grafico-valor", d.n + " · " + soles(d.total)));
+    grafico.appendChild(fila);
+  });
+  caja.appendChild(grafico);
+}
+
+/* ============ ESTADO DE LA LECTURA ============ */
+function pintarLectura() {
+  const punto = document.getElementById("lectura-punto");
+  const texto = document.getElementById("lectura-texto");
+  const alerta = document.getElementById("lectura-alerta");
+
+  if (ultimaLectura === null) {
+    punto.className = "lectura-punto";
+    texto.textContent = "Lectura automática del banco: no conectada todavía.";
+    alerta.classList.add("oculto");
+    return;
+  }
+  const min = Math.floor((Date.now() - ultimaLectura) / 60000);
+  if (min <= 5) {
+    punto.className = "lectura-punto viva";
+    texto.textContent = "Conectado al banco. Actualizado hace " +
+      (min < 1 ? "menos de 1 minuto" : min + " min") + ".";
+    alerta.classList.add("oculto");
+  } else {
+    punto.className = "lectura-punto caida";
+    texto.textContent = "Sin actualizar hace " + min + " min. La conexión con el banco está caída.";
+    alerta.textContent = "NO rechaces ningún pago mientras diga esto: puede haber pagos reales que todavía no se ven.";
+    alerta.classList.remove("oculto");
+  }
+}
+
+/* ============ PERFIL ============ */
+function pintarPerfil() {
+  const info = window.CONFIG.ROLES[perfil.rol] || { nombre: perfil.rol, color: "#888", clase: "" };
+  const caja = document.getElementById("perfil-contenido");
+  caja.innerHTML = "";
+
+  if (perfil.foto_url) {
+    const img = document.createElement("img");
+    img.className = "perfil-avatar"; img.src = perfil.foto_url; img.alt = "";
+    caja.appendChild(img);
+  } else {
+    const d = el("div", "perfil-avatar perfil-avatar-vacio",
+      (perfil.nombres[0] || "") + (perfil.apellidos[0] || ""));
+    caja.appendChild(d);
+  }
+
+  caja.appendChild(el("p", "perfil-nombre", perfil.nombres + " " + perfil.apellidos));
+
+  const ins = el("div", "centro");
+  ins.style.margin = "8px 0 16px";
+  const chip = el("span", "rol-insignia " + info.clase, info.nombre + " · " + perfil.rol);
+  ins.appendChild(chip);
+  caja.appendChild(ins);
+
+  [["DNI", perfil.dni], ["Correo", perfil.correo || "—"]].forEach(([r, v]) => {
+    const f = el("div", "perfil-dato");
+    f.appendChild(el("span", "perfil-dato-rotulo", r));
+    f.appendChild(el("span", "perfil-dato-valor", v));
+    caja.appendChild(f);
+  });
+
+  const nota = el("p", "mini");
+  nota.style.margin = "14px 0";
+  nota.textContent = perfil.rol === "TEAM"
+    ? "Solo puedes cambiar tu foto y el tema. Nombres, DNI y rol los cambia Sistemas o el Dueño."
+    : "Tus datos los edita Sistemas desde la lista de asesores.";
+  caja.appendChild(nota);
+
+  /* ---- Foto de perfil: la puede cambiar cualquiera, incluido TEAM ---- */
+  const entradaFoto = document.createElement("input");
+  entradaFoto.type = "file";
+  entradaFoto.accept = "image/*";
+  entradaFoto.style.display = "none";
+  caja.appendChild(entradaFoto);
+
+  const avisoFoto = el("div", "aviso oculto");
+  caja.appendChild(avisoFoto);
+
+  const bFoto = el("button", "boton boton-ancho", perfil.foto_url ? "Cambiar mi foto" : "Subir mi foto");
+  bFoto.style.marginBottom = "9px";
+  bFoto.onclick = () => entradaFoto.click();
+  caja.appendChild(bFoto);
+
+  if (perfil.foto_url) {
+    const bQuitar = el("button", "boton boton-ancho", "Quitar la foto");
+    bQuitar.style.marginBottom = "9px";
+    bQuitar.onclick = async () => {
+      const r = await quitarFoto(perfil);
+      if (!r.ok) { avisarFoto(r.error, "error"); return; }
+      pintarIdentidad(); pintarPerfil();
+    };
+    caja.appendChild(bQuitar);
+  }
+
+  entradaFoto.onchange = async () => {
+    const archivo = entradaFoto.files && entradaFoto.files[0];
+    if (!archivo) return;
+    bFoto.disabled = true; bFoto.textContent = "Subiendo…";
+    try {
+      const dataUrl = await encogerImagen(archivo, 160);
+      const r = await guardarFoto(perfil, dataUrl);
+      if (!r.ok) { avisarFoto(r.error, "error", r.detalle); }
+      else { pintarIdentidad(); pintarPerfil(); return; }
+    } catch (e) {
+      avisarFoto(e.message, "error");
+    }
+    bFoto.disabled = false;
+    bFoto.textContent = perfil.foto_url ? "Cambiar mi foto" : "Subir mi foto";
+  };
+
+  function avisarFoto(texto, tipo, detalle) {
+    avisoFoto.className = "aviso " + (tipo === "exito" ? "aviso-exito" : "aviso-error");
+    avisoFoto.textContent = texto;
+    if (detalle) avisoFoto.appendChild(el("div", "aviso-detalle", "Detalle técnico: " + detalle));
+    avisoFoto.classList.remove("oculto");
+  }
+
+  const bTema = el("button", "boton boton-ancho", "Cambiar a tema " +
+    (document.documentElement.getAttribute("data-tema") === "oscuro" ? "claro" : "oscuro"));
+  bTema.style.marginBottom = "9px";
+  bTema.onclick = async () => {
+    const nuevo = document.documentElement.getAttribute("data-tema") === "oscuro" ? "claro" : "oscuro";
+    await guardarTema(perfil, nuevo);
+    perfil.tema = nuevo;
+    pintarPerfil();
+  };
+  caja.appendChild(bTema);
+
+  const bSalir = el("button", "boton boton-ancho", "Cerrar sesión");
+  bSalir.onclick = () => salir(perfil);
+  caja.appendChild(bSalir);
+}
+
+/* ============ EVENTOS ============ */
+document.getElementById("btn-tema").onclick = async () => {
+  const nuevo = document.documentElement.getAttribute("data-tema") === "oscuro" ? "claro" : "oscuro";
+  await guardarTema(perfil, nuevo);
+  perfil.tema = nuevo;
+};
+
+document.getElementById("btn-perfil").onclick = () => {
+  pintarPerfil();
+  const p = document.getElementById("perfil-panel");
+  p.classList.add("abierto");
+  p.setAttribute("aria-hidden", "false");
+};
+document.getElementById("btn-cerrar-perfil").onclick = () => {
+  const p = document.getElementById("perfil-panel");
+  p.classList.remove("abierto");
+  p.setAttribute("aria-hidden", "true");
+};
+
+document.getElementById("sel-mes").onchange = (e) => { mes = e.target.value; recargar(); };
+document.getElementById("sel-canal").onchange = pintarRejilla;
+document.getElementById("busqueda").oninput = pintarRejilla;
+document.getElementById("btn-refrescar").onclick = recargar;
+
+document.getElementById("filtros-estado").onclick = (e) => {
+  const b = e.target.closest(".filtro-pastilla");
+  if (!b) return;
+  estadoFiltro = b.dataset.estado;
+  document.querySelectorAll("#filtros-estado .filtro-pastilla")
+    .forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  pintarRejilla();
+};
+</script>
+
+</body>
+</html>

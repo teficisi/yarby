@@ -1,0 +1,210 @@
+/* ============================================================
+   base.css — Variables, temas y elementos comunes
+   Para cambiar la paleta entera, toca solo este archivo.
+   ============================================================ */
+
+/* ---------- TEMA CLARO (por defecto) ---------- */
+:root {
+  --fondo:          #f5f4f0;
+  --superficie:     #ffffff;
+  --superficie-2:   #efede7;
+  --linea:          #e0ded6;
+  --linea-fuerte:   #c9c6bc;
+
+  --texto:          #26261f;
+  --texto-2:        #5c5a52;
+  --texto-3:        #8a887f;
+
+  --acento:         #1a5fa8;
+
+  --ok:             #2f6b10;
+  --ok-fondo:       #e9f3df;
+  --alerta:         #8a5300;
+  --alerta-fondo:   #fbf0da;
+  --error:          #a32626;
+  --error-fondo:    #fbe9e9;
+  --noti:           #D97212;   /* naranja del botón "Noti" */
+
+  /* Colores de rol — iguales a la tabla roles de la base */
+  --rol-main:       #D4A017;
+  --rol-fix:        #0093B5;
+  --rol-team:       #1F8F10;
+
+  /* Navidad */
+  --navidad-rojo:   #B8232F;
+  --navidad-verde:  #1B6B3A;
+  --navidad-oro:    #D4A017;
+
+  --radio:          12px;
+  --radio-sm:       8px;
+  --sombra:         0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.05);
+}
+
+/* ---------- TEMA OSCURO ---------- */
+[data-tema="oscuro"] {
+  --fondo:          #16171a;
+  --superficie:     #1e2024;
+  --superficie-2:   #26282d;
+  --linea:          #32353b;
+  --linea-fuerte:   #44474e;
+
+  --texto:          #e9e8e3;
+  --texto-2:        #b3b1a9;
+  --texto-3:        #85837c;
+
+  --acento:         #6fb0ef;
+
+  --ok:             #8fc95a;
+  --ok-fondo:       #1a2a10;
+  --alerta:         #f0a83a;
+  --alerta-fondo:   #2e2208;
+  --error:          #f08a8a;
+  --error-fondo:    #2e1414;
+  --noti:           #E08A3C;   /* naranja del botón "Noti", tema oscuro */
+
+  --rol-main:       #F5C542;
+  --rol-fix:        #00D4FF;
+  --rol-team:       #39FF14;
+
+  --navidad-rojo:   #E4404C;
+  --navidad-verde:  #35B05F;
+  --navidad-oro:    #F5C542;
+
+  --sombra:         0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+}
+
+/* ---------- RESET ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background .25s, color .25s;
+}
+
+h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.25; }
+h1 { font-size: 22px; }
+h2 { font-size: 18px; }
+h3 { font-size: 15px; }
+p  { margin: 0; }
+a  { color: var(--acento); }
+
+/* ---------- CONTROLES ---------- */
+.campo { margin-bottom: 14px; }
+
+.campo-etiqueta {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--texto-2);
+  margin-bottom: 6px;
+}
+
+.campo-entrada {
+  width: 100%;
+  padding: 11px 13px;
+  font: inherit;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--radio-sm);
+  transition: border-color .15s, box-shadow .15s;
+}
+.campo-entrada::placeholder { color: var(--texto-3); }
+.campo-entrada:focus {
+  outline: none;
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 22%, transparent);
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--radio-sm);
+  cursor: pointer;
+  transition: filter .15s, border-color .15s, transform .08s;
+}
+.boton:hover   { border-color: var(--texto-3); }
+.boton:active  { transform: translateY(1px); }
+.boton:disabled{ opacity: .55; cursor: not-allowed; }
+
+.boton-principal {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: #fff;
+}
+.boton-principal:hover { filter: brightness(1.08); border-color: var(--acento); }
+
+.boton-ancho { width: 100%; }
+
+/* ---------- INSIGNIAS DE ROL ---------- */
+.rol-insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+}
+.rol-main { color: var(--rol-main); background: color-mix(in srgb, var(--rol-main) 13%, transparent); }
+.rol-fix  { color: var(--rol-fix);  background: color-mix(in srgb, var(--rol-fix)  13%, transparent); }
+.rol-team { color: var(--rol-team); background: color-mix(in srgb, var(--rol-team) 13%, transparent); }
+
+/* ---------- AVISOS ---------- */
+.aviso {
+  padding: 11px 13px;
+  border-radius: var(--radio-sm);
+  font-size: 13.5px;
+  border: 1px solid;
+}
+.aviso-ok     { background: var(--ok-fondo);     border-color: var(--ok);     color: var(--ok); }
+.aviso-alerta { background: var(--alerta-fondo); border-color: var(--alerta); color: var(--alerta); }
+.aviso-error  { background: var(--error-fondo);  border-color: var(--error);  color: var(--error); }
+
+/* ---------- UTILIDADES ---------- */
+.oculto { display: none !important; }
+.tenue  { color: var(--texto-2); font-size: 13px; }
+.mini   { color: var(--texto-3); font-size: 12px; }
+.centro { text-align: center; }
+
+/* Solo para lectores de pantalla */
+.sr {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap;
+}
+
+/* Girador de carga */
+.girador {
+  width: 16px; height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  animation: girar .7s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

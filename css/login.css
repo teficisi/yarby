@@ -1,0 +1,478 @@
+/* ============================================================
+   login.css — Pantalla de ingreso de Yarby
+   Dos paneles: la marca a la izquierda, el acceso a la derecha.
+   Paleta de Navidad: pino, rojo y oro.
+   Para cambiar la paleta, toca solo el bloque de variables.
+   ============================================================ */
+
+:root {
+  --nav-pino-1:   #0C3F2A;
+  --nav-pino-2:   #145C3A;
+  --nav-pino-3:   #0A3123;
+  --nav-rojo:     #C62432;
+  --nav-rojo-2:   #E0414F;
+  --nav-oro:      #F2C141;
+  --nav-crema:    #FDFBF4;
+  --nav-hielo:    #8FD3F4;
+}
+
+/* ============================================================
+   PANTALLA
+   ============================================================ */
+.login-pantalla {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 26px 18px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(1100px 620px at 12% -10%, #1C7A4C 0%, transparent 60%),
+    radial-gradient(900px 560px at 95% 110%, #8E1C27 0%, transparent 62%),
+    linear-gradient(150deg, var(--nav-pino-3) 0%, var(--nav-pino-1) 48%, #07251A 100%);
+}
+
+/* Botón del tema, flotando arriba a la derecha */
+.login-tema {
+  position: absolute;
+  top: 18px; right: 18px;
+  z-index: 5;
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.28);
+  background: rgba(255,255,255,.12);
+  color: var(--nav-crema);
+  font-size: 16px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background .18s ease, transform .18s ease;
+}
+.login-tema:hover { background: rgba(255,255,255,.22); transform: rotate(18deg); }
+
+/* ============================================================
+   NIEVE
+   ============================================================ */
+.login-nieve {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.login-copo {
+  position: absolute;
+  top: -8%;
+  color: rgba(255,255,255,.72);
+  animation: caer linear infinite;
+  will-change: transform;
+}
+@keyframes caer {
+  0%   { transform: translate(0, -10vh) rotate(0deg);        opacity: 0; }
+  12%  { opacity: .85; }
+  88%  { opacity: .85; }
+  100% { transform: translate(var(--deriva,0), 112vh) rotate(300deg); opacity: 0; }
+}
+
+/* ============================================================
+   MARCO: los dos paneles
+   ============================================================ */
+.login-marco {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1020px;
+  display: grid;
+  grid-template-columns: 1.02fr 1fr;
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 26px 70px rgba(0,0,0,.42), 0 2px 8px rgba(0,0,0,.22);
+}
+
+/* ============================================================
+   PANEL IZQUIERDO: LA MARCA
+   ============================================================ */
+.marca {
+  position: relative;
+  padding: 50px 40px 44px;
+  color: var(--nav-crema);
+  background:
+    radial-gradient(520px 320px at 85% 12%, rgba(242,193,65,.16) 0%, transparent 62%),
+    linear-gradient(160deg, var(--nav-pino-2) 0%, var(--nav-pino-1) 56%, var(--nav-pino-3) 100%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.marca-contenido { position: relative; z-index: 2; }
+
+/* --- Guirnalda de luces --- */
+.marca-guirnalda {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 30px;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  z-index: 3;
+  border-top: 2px solid rgba(255,255,255,.16);
+}
+.marca-luz {
+  width: 8px; height: 13px;
+  border-radius: 0 0 50% 50%;
+  margin-top: 8px;
+  animation: parpadeo 2.6s ease-in-out infinite;
+}
+.marca-luz:nth-child(6n+1){ background: var(--nav-rojo-2);  box-shadow: 0 0 11px var(--nav-rojo-2);  animation-delay: 0s;   }
+.marca-luz:nth-child(6n+2){ background: var(--nav-oro);     box-shadow: 0 0 11px var(--nav-oro);     animation-delay: .35s; }
+.marca-luz:nth-child(6n+3){ background: #6FE08A;            box-shadow: 0 0 11px #6FE08A;            animation-delay: .7s;  }
+.marca-luz:nth-child(6n+4){ background: var(--nav-hielo);   box-shadow: 0 0 11px var(--nav-hielo);   animation-delay: 1.05s;}
+.marca-luz:nth-child(6n+5){ background: #F6F1E2;            box-shadow: 0 0 11px #F6F1E2;            animation-delay: 1.4s; }
+.marca-luz:nth-child(6n+6){ background: #D98CF0;            box-shadow: 0 0 11px #D98CF0;            animation-delay: 1.75s;}
+@keyframes parpadeo { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+
+/* --- Logotipo --- */
+.marca-logo {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  width: fit-content;
+  margin-bottom: 20px;
+}
+.marca-gorro {
+  position: absolute;
+  top: -21px; left: -17px;
+  width: 33px; height: 24px;
+  transform: rotate(-20deg);
+}
+.marca-nombre {
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -.028em;
+  line-height: 1;
+  background: linear-gradient(104deg, var(--nav-crema) 12%, var(--nav-oro) 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* --- Insignia --- */
+.marca-insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.2);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  backdrop-filter: blur(4px);
+}
+.marca-punto {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #6FE08A;
+  box-shadow: 0 0 0 0 rgba(111,224,138,.75);
+  animation: latido 2.1s ease-out infinite;
+}
+@keyframes latido {
+  0%   { box-shadow: 0 0 0 0   rgba(111,224,138,.7); }
+  70%  { box-shadow: 0 0 0 9px rgba(111,224,138,0);  }
+  100% { box-shadow: 0 0 0 0   rgba(111,224,138,0);  }
+}
+
+/* --- Texto --- */
+.marca-titulo {
+  margin: 17px 0 0;
+  font-size: clamp(30px, 3.5vw, 41px);
+  font-weight: 800;
+  line-height: 1.07;
+  letter-spacing: -.028em;
+}
+.marca-titulo em {
+  font-style: normal;
+  background: linear-gradient(100deg, var(--nav-oro) 0%, #FFE59A 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.marca-texto {
+  margin: 14px 0 0;
+  max-width: 34ch;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: rgba(253,251,244,.8);
+}
+
+/* --- Cuenta regresiva --- */
+.marca-cuenta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(242,193,65,.14);
+  border: 1px solid rgba(242,193,65,.34);
+  color: #FFE59A;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* --- Lista de ventajas --- */
+.marca-lista {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  max-width: 33ch;
+}
+.marca-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: rgba(253,251,244,.82);
+}
+.marca-item strong { color: var(--nav-crema); font-weight: 650; }
+.marca-icono {
+  flex: 0 0 34px;
+  width: 34px; height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.17);
+  color: var(--nav-oro);
+}
+.marca-icono svg { width: 18px; height: 18px; }
+
+/* --- Foto del equipo --- */
+.marca-foto {
+  margin: 24px 0 0;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid rgba(242,193,65,.42);
+  box-shadow: 0 10px 28px rgba(0,0,0,.32);
+  line-height: 0;
+}
+.marca-foto img {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: auto;
+}
+
+/* ============================================================
+   PANEL DERECHO: EL ACCESO
+   ============================================================ */
+.acceso {
+  padding: 44px 40px 34px;
+  background: var(--superficie);
+  display: flex;
+  flex-direction: column;
+}
+
+.acceso-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.acceso-rotulo {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--texto);
+}
+.acceso-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nav-pino-2) 12%, transparent);
+  color: var(--nav-pino-2);
+  border: 1px solid color-mix(in srgb, var(--nav-pino-2) 26%, transparent);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+[data-tema="oscuro"] .acceso-chip {
+  background: rgba(111,224,138,.12);
+  color: #8BE3AC;
+  border-color: rgba(111,224,138,.3);
+}
+
+.acceso-titulo {
+  margin: 0;
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: -.025em;
+  color: var(--texto);
+}
+.acceso-mano { display: inline-block; animation: saludar 2.6s ease-in-out infinite; transform-origin: 70% 80%; }
+@keyframes saludar {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  70% { transform: rotate(16deg); }
+  80% { transform: rotate(-9deg); }
+  90% { transform: rotate(12deg); }
+}
+
+.acceso-sub {
+  margin: 5px 0 20px;
+  font-size: 14px;
+  color: var(--texto-2);
+}
+
+/* Bloque central: se queda a media altura mientras no se elige rol */
+.acceso-centro { margin-block: auto; }
+
+.acceso-entrar {
+  margin-top: 4px;
+  background: linear-gradient(135deg, var(--nav-pino-2) 0%, var(--nav-pino-1) 100%);
+  border-color: transparent;
+  color: var(--nav-crema);
+  font-weight: 650;
+  font-size: 15px;
+  padding: 13px 18px;
+}
+.acceso-entrar:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1A7048 0%, #10492F 100%);
+}
+
+.acceso-seguro {
+  margin: 0;
+  padding-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--texto-3);
+}
+.acceso-candado {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: 0 0 7px;
+}
+
+/* ============================================================
+   TARJETAS DE ROL
+   ============================================================ */
+.login-roles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.login-tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 15px 7px 13px;
+  border: 1.5px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  cursor: pointer;
+  transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.login-tarjeta:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-rol);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-rol) 20%, transparent);
+}
+.login-tarjeta[aria-pressed="true"] {
+  border-color: var(--color-rol);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-rol) 22%, transparent);
+  background: color-mix(in srgb, var(--color-rol) 7%, var(--superficie));
+}
+
+.login-tarjeta-icono {
+  width: 36px; height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--color-rol);
+  background: color-mix(in srgb, var(--color-rol) 14%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--color-rol) 42%, transparent);
+}
+.login-tarjeta-nombre { font-size: 13px; font-weight: 650; color: var(--texto); }
+.login-tarjeta-codigo {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .085em;
+  color: var(--color-rol);
+}
+
+/* ============================================================
+   FORMULARIO
+   ============================================================ */
+.login-formulario {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.login-formulario-titulo {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.login-mensaje { margin: 0; }
+.login-pie {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--texto-3);
+}
+
+/* Campo con el ojo para ver la contraseña */
+.campo-con-ojo { position: relative; display: flex; align-items: center; }
+.campo-con-ojo .campo-entrada { padding-right: 68px; width: 100%; }
+.campo-ojo {
+  position: absolute;
+  right: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-sm);
+  background: var(--superficie-2);
+  color: var(--texto-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.campo-ojo:hover { border-color: var(--linea-fuerte); color: var(--texto); }
+
+/* ============================================================
+   PANTALLAS CHICAS
+   ============================================================ */
+@media (max-width: 900px) {
+  /* Deja sitio arriba para que el botón del tema no se monte sobre la marca */
+  .login-pantalla { padding-top: 62px; }
+  .login-marco { grid-template-columns: 1fr; max-width: 520px; }
+  .marca { padding: 40px 30px 34px; }
+  .marca-titulo { font-size: 30px; }
+  .marca-lista { display: none; }
+  .marca-foto { margin-top: 18px; }
+  .acceso { padding: 32px 30px 26px; }
+}
+
+@media (max-width: 420px) {
+  .login-pantalla { padding: 58px 10px 14px; }
+  .marca { padding: 34px 22px 28px; }
+  .acceso { padding: 26px 22px 22px; }
+  .marca-nombre { font-size: 34px; }
+  .login-roles { gap: 7px; }
+  .login-tarjeta { padding: 12px 4px 10px; }
+  .login-tarjeta-nombre { font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-copo, .marca-luz, .marca-punto, .acceso-mano { animation: none; }
+  .login-copo { display: none; }
+}

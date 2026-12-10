@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yarby · Control de pagos</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/login.css">
+<script src="js/config.js"></script>
+</head>
+<body>
+
+<main class="login-pantalla">
+
+  <button class="login-tema" id="btn-tema" title="Cambiar tema" aria-label="Cambiar tema">◐</button>
+
+  <div class="login-nieve" id="nieve" aria-hidden="true"></div>
+
+  <div class="login-marco">
+
+    <!-- ===================== LADO IZQUIERDO: LA MARCA ===================== -->
+    <section class="marca">
+
+      <div class="marca-guirnalda" aria-hidden="true">
+        <span class="marca-luz"></span><span class="marca-luz"></span><span class="marca-luz"></span>
+        <span class="marca-luz"></span><span class="marca-luz"></span><span class="marca-luz"></span>
+        <span class="marca-luz"></span><span class="marca-luz"></span><span class="marca-luz"></span>
+        <span class="marca-luz"></span><span class="marca-luz"></span><span class="marca-luz"></span>
+      </div>
+
+      <div class="marca-contenido">
+
+        <!-- Logotipo -->
+        <div class="marca-logo">
+          <svg class="marca-gorro" viewBox="0 0 48 34" aria-hidden="true">
+            <path d="M4 30 C6 14 17 3 30 3 c9 0 15 6 14 13 -1 6 -7 10 -15 11 L8 31z" fill="#C62432"/>
+            <path d="M2 28 h22 a4 4 0 0 1 0 8 H2 a4 4 0 0 1 0-8z" fill="#fdfdfb"/>
+            <circle cx="43" cy="17" r="6" fill="#fdfdfb"/>
+          </svg>
+          <span class="marca-nombre">Yarby</span>
+        </div>
+
+        <span class="marca-insignia">
+          <span class="marca-punto" aria-hidden="true"></span>
+          Verificación de pagos en tiempo real
+        </span>
+
+        <h1 class="marca-titulo">Cada pago,<br><em>a la vista</em></h1>
+
+        <p class="marca-texto">
+          Yape, Plin y transferencias aparecen solos en la pantalla.
+          Tu equipo verifica sin llamarte y nadie cuela un voucher falso.
+        </p>
+
+        <div class="marca-cuenta">
+          <span aria-hidden="true">🎄</span>
+          <span id="cuenta-navidad">Faltan — días para Navidad</span>
+        </div>
+
+        <ul class="marca-lista">
+          <li class="marca-item">
+            <span class="marca-icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2 3 14h8l-1 8 10-12h-8z"/>
+              </svg>
+            </span>
+            <span><strong>Aparece solo</strong><br>Sin anotar nada a mano</span>
+          </li>
+          <li class="marca-item">
+            <span class="marca-icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 12l2 2 4-4"/>
+                <path d="M21 12c0 5-3.6 7.4-8.6 9.1a1.2 1.2 0 0 1-.8 0C6.6 19.4 3 17 3 12V6.2a1 1 0 0 1 .6-.9l8-3.2a1 1 0 0 1 .8 0l8 3.2a1 1 0 0 1 .6.9z"/>
+              </svg>
+            </span>
+            <span><strong>Verificado en segundos</strong><br>Con el código del cliente</span>
+          </li>
+          <li class="marca-item">
+            <span class="marca-icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 7v5l3 2"/>
+                <circle cx="12" cy="12" r="9"/>
+              </svg>
+            </span>
+            <span><strong>Queda el rastro</strong><br>Quién verificó qué y cuándo</span>
+          </li>
+        </ul>
+
+        <figure class="marca-foto">
+          <picture>
+            <source srcset="img/equipo-navidad.webp" type="image/webp">
+            <img src="img/equipo-navidad.jpg" width="880" height="527" loading="lazy"
+                 alt="Cuatro gatitos con gorro de Navidad y los carteles Sebas, Fabricio, Alex y Tefi">
+          </picture>
+        </figure>
+      </div>
+
+    </section>
+
+    <!-- ===================== LADO DERECHO: EL ACCESO ===================== -->
+    <section class="acceso">
+
+      <div class="acceso-cabecera">
+        <span class="acceso-rotulo">Control de pagos</span>
+        <span class="acceso-chip">YARBY</span>
+      </div>
+
+      <div class="acceso-centro">
+      <h2 class="acceso-titulo">Bienvenido <span class="acceso-mano" aria-hidden="true">👋</span></h2>
+      <p class="acceso-sub">Elige cómo vas a entrar</p>
+
+      <div class="login-roles" role="group" aria-label="Tipo de usuario">
+
+        <button type="button" class="login-tarjeta" data-rol="MAIN"
+                aria-pressed="false" style="--color-rol: var(--rol-main)">
+          <span class="login-tarjeta-icono" aria-hidden="true">D</span>
+          <span class="login-tarjeta-nombre">Dueño</span>
+          <span class="login-tarjeta-codigo">MAIN</span>
+        </button>
+
+        <button type="button" class="login-tarjeta" data-rol="FIX"
+                aria-pressed="false" style="--color-rol: var(--rol-fix)">
+          <span class="login-tarjeta-icono" aria-hidden="true">S</span>
+          <span class="login-tarjeta-nombre">Sistemas</span>
+          <span class="login-tarjeta-codigo">FIX</span>
+        </button>
+
+        <button type="button" class="login-tarjeta" data-rol="TEAM"
+                aria-pressed="false" style="--color-rol: var(--rol-team)">
+          <span class="login-tarjeta-icono" aria-hidden="true">A</span>
+          <span class="login-tarjeta-nombre">Asesor</span>
+          <span class="login-tarjeta-codigo">TEAM</span>
+        </button>
+
+      </div>
+
+      <form class="login-formulario oculto" id="formulario" autocomplete="on">
+        <p class="login-formulario-titulo" id="formulario-titulo"></p>
+
+        <div class="login-mensaje oculto" id="mensaje" role="alert"></div>
+
+        <div class="campo">
+          <label class="campo-etiqueta" for="dni">DNI</label>
+          <input class="campo-entrada" id="dni" name="username" inputmode="numeric"
+                 maxlength="8" placeholder="8 dígitos" autocomplete="username" required>
+        </div>
+
+        <div class="campo">
+          <label class="campo-etiqueta" for="clave">Contraseña</label>
+          <div class="campo-con-ojo">
+            <input class="campo-entrada" id="clave" name="password" type="password"
+                   placeholder="Tu contraseña" autocomplete="current-password" required>
+            <button type="button" class="campo-ojo" id="btn-ojo"
+                    aria-label="Mostrar contraseña" title="Mostrar contraseña">Ver</button>
+          </div>
+          <p class="mini" id="pista-clave" style="margin-top:5px"></p>
+        </div>
+
+        <button class="boton boton-principal boton-ancho acceso-entrar"
+                id="btn-entrar" type="submit">Entrar al panel →</button>
+
+        <p class="login-pie">Si olvidaste tu contraseña, pídesela a Sistemas.</p>
+      </form>
+      </div>
+
+      <p class="acceso-seguro">
+        <span class="acceso-candado" aria-hidden="true"></span>
+        Conexión cifrada · Cada quien ve solo lo suyo
+      </p>
+
+    </section>
+
+  </div>
+</main>
+
+<script type="module">
+import { sb, ingresar, aplicarTema, temaGuardado } from "./js/auth.js";
+
+/* ---------- tema ---------- */
+aplicarTema(temaGuardado());
+document.getElementById("btn-tema").onclick = () => {
+  const actual = document.documentElement.getAttribute("data-tema");
+  aplicarTema(actual === "oscuro" ? "claro" : "oscuro");
+};
+
+/* ---------- cuántos días faltan para Navidad ---------- */
+(function cuentaRegresiva() {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  let navidad = new Date(hoy.getFullYear(), 11, 25);
+  if (hoy > navidad) navidad = new Date(hoy.getFullYear() + 1, 11, 25);
+  const dias = Math.round((navidad - hoy) / 86400000);
+  const caja = document.getElementById("cuenta-navidad");
+  caja.textContent = dias === 0 ? "¡Hoy es Navidad!"
+                   : dias === 1 ? "Falta 1 día para Navidad"
+                   : "Faltan " + dias + " días para Navidad";
+})();
+
+/* ---------- nieve ---------- */
+(function nevar() {
+  const caja = document.getElementById("nieve");
+  const copos = ["❄", "❅", "❆", "•"];
+  for (let i = 0; i < 30; i++) {
+    const c = document.createElement("span");
+    c.className = "login-copo";
+    c.textContent = copos[i % copos.length];
+    c.style.left = (Math.random() * 100).toFixed(2) + "%";
+    c.style.fontSize = (9 + Math.random() * 11).toFixed(0) + "px";
+    c.style.animationDuration = (9 + Math.random() * 11).toFixed(1) + "s";
+    c.style.animationDelay = (-Math.random() * 14).toFixed(1) + "s";
+    c.style.setProperty("--deriva", (Math.random() * 70 - 35).toFixed(0) + "px");
+    caja.appendChild(c);
+  }
+})();
+
+/* ---------- si ya hay sesión, pasar directo ---------- */
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) window.location.replace("app.html");
+})();
+
+/* ---------- elegir rol ---------- */
+let rolElegido = null;
+const formulario = document.getElementById("formulario");
+const titulo = document.getElementById("formulario-titulo");
+const mensaje = document.getElementById("mensaje");
+
+document.querySelectorAll(".login-tarjeta").forEach(tarjeta => {
+  tarjeta.onclick = () => {
+    rolElegido = tarjeta.dataset.rol;
+    document.querySelectorAll(".login-tarjeta").forEach(t =>
+      t.setAttribute("aria-pressed", String(t === tarjeta))
+    );
+    const info = window.CONFIG.ROLES[rolElegido];
+    titulo.textContent = "Entrando como " + info.nombre + " (" + rolElegido + ")";
+    titulo.style.color = info.color;
+    formulario.classList.remove("oculto");
+    mensaje.classList.add("oculto");
+    document.getElementById("dni").focus();
+  };
+});
+
+/* ---------- entrar ---------- */
+function avisar(texto, tipo, detalle) {
+  mensaje.className = "login-mensaje aviso aviso-" + (tipo || "error");
+  mensaje.textContent = "";
+  mensaje.appendChild(document.createTextNode(texto));
+  if (detalle) {
+    const d = document.createElement("div");
+    d.style.cssText = "margin-top:6px;font-size:11.5px;opacity:.8;font-family:monospace";
+    d.textContent = "Detalle técnico: " + detalle;
+    mensaje.appendChild(d);
+  }
+  mensaje.classList.remove("oculto");
+}
+
+/* --- ojo para ver la contraseña --- */
+const entradaClave = document.getElementById("clave");
+const pista = document.getElementById("pista-clave");
+
+document.getElementById("btn-ojo").onclick = function () {
+  const viendo = entradaClave.type === "text";
+  entradaClave.type = viendo ? "password" : "text";
+  this.textContent = viendo ? "Ver" : "Ocultar";
+  this.setAttribute("aria-label", viendo ? "Mostrar contraseña" : "Ocultar contraseña");
+  entradaClave.focus();
+};
+
+/* Avisa de espacios invisibles, que es la causa más común de un "no entra" */
+entradaClave.oninput = function () {
+  const v = this.value;
+  const avisos = [];
+  if (v !== v.trim()) avisos.push("tiene espacios al inicio o al final");
+  if (v && v.length < 6) avisos.push("muy corta: Supabase pide 6 o más");
+  pista.textContent = avisos.length ? "Ojo: " + avisos.join(" · ") : (v ? v.length + " caracteres" : "");
+  pista.style.color = avisos.length ? "var(--error)" : "var(--texto-3)";
+};
+
+formulario.onsubmit = async (e) => {
+  e.preventDefault();
+  const boton = document.getElementById("btn-entrar");
+
+  if (!rolElegido) { avisar("Elige primero con qué tipo de usuario vas a entrar."); return; }
+
+  boton.disabled = true;
+  boton.innerHTML = '<span class="girador"></span> Entrando…';
+  mensaje.classList.add("oculto");
+
+  const r = await ingresar(
+    document.getElementById("dni").value,
+    document.getElementById("clave").value,
+    rolElegido
+  );
+
+  if (r.ok) {
+    avisar("Bienvenido, " + r.perfil.nombres + ".", "ok");
+    window.location.replace("app.html");
+  } else {
+    avisar(r.error, "error", r.detalle);
+    boton.disabled = false;
+    boton.textContent = "Entrar al panel →";
+    entradaClave.focus();
+    entradaClave.select();
+  }
+};
+</script>
+
+</body>
+</html>
