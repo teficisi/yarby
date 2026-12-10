@@ -7,7 +7,7 @@
    ============================================================ */
 
 import { sb, puede } from "./auth.js";
-import { el, boton } from "./pagos.js";
+import { el, boton, confirmar } from "./pagos.js";
 import { soles } from "./datos.js";
 
 const CANALES = [
@@ -224,7 +224,12 @@ export async function pintarSimulador(caja, yo, alCambiar) {
   const bLimpiar = boton("Borrar todos los pagos simulados", "boton boton-peligro");
   bLimpiar.style.marginTop = "11px";
   bLimpiar.onclick = async () => {
-    if (!confirm("¿Borrar todos los pagos simulados? No se puede deshacer.")) return;
+    const seguro = await confirmar({
+      titulo: "¿Borrar todos los pagos simulados?",
+      texto: "No se puede deshacer. No toca ningún pago que haya entrado por el lector.",
+      aceptar: "Sí, borrar", peligro: true
+    });
+    if (!seguro) return;
     bLimpiar.disabled = true; bLimpiar.textContent = "Borrando…";
     const r = await borrarSimulados();
     bLimpiar.disabled = false; bLimpiar.textContent = "Borrar todos los pagos simulados";

@@ -66,12 +66,6 @@ export function tarjetaDePago(pago, perfil, alCambiar) {
       "Por " + pago.verificado_por_nombre + " · " + fechaHora(pago.verificado_en)));
   }
 
-  /* --- aviso de confianza --- */
-  if (pago.confianza === "baja") {
-    caja.appendChild(el("div", "pago-confianza",
-      "Detectado por notificación, sin confirmar con el banco"));
-  }
-
   /* --- acciones ---
      Tres botones, siempre en el mismo orden para que el equipo
      no se equivoque de color bajo presión:
@@ -90,13 +84,12 @@ export function tarjetaDePago(pago, perfil, alCambiar) {
          entra como un monto sin remitente; al pulsar Noti sale de
          los pendientes y queda archivado en la pastilla Noti, sin
          sumar al total del mes. */
-      acciones.appendChild(boton("Noti", "boton boton-noti", () => {
-        if (!confirm("¿Marcar " + soles(pago.monto) + " como notificación?\n\n" +
-                     "Deja de contar como dinero y se va a la pastilla Noti. " +
-                     "Se puede deshacer."))
-          return;
-        accion(pago, perfil, "noti", alCambiar);
-      }));
+      /* Un solo clic, sin ventana de confirmación: Chrome bloquea en
+         silencio los diálogos del navegador si alguna vez se marcó
+         "no permitir más diálogos", y el botón parecía no responder.
+         Además es reversible con "Sí era un pago". */
+      acciones.appendChild(boton("Noti", "boton boton-noti",
+        () => accion(pago, perfil, "noti", alCambiar)));
 
     } else if (estado === "verificado") {
       acciones.appendChild(boton("Marcar enviado", "boton boton-chico",
@@ -319,6 +312,39 @@ function boton(texto, clase, alHacerClic) {
   b.textContent = texto;
   b.onclick = alHacerClic;
   return b;
+}
+
+/* ------------------------------------------------------------
+   Confirmación dentro de la página.
+
+   No se usa confirm() del navegador: Chrome lo bloquea en silencio
+   si alguna vez se marcó "no permitir más diálogos en esta página",
+   y entonces el botón parece roto sin dar explicación.
+   Devuelve una promesa que vale true si la persona acepta.
+   ------------------------------------------------------------ */
+export function confirmar({ titulo, texto, aceptar, peligro }) {
+  return new Promise((responder) => {
+    const fondo = el("div", "modal-fondo");
+    const caja  = el("div", "modal-caja");
+
+    caja.appendChild(el("h3", null, titulo));
+    if (texto) caja.appendChild(el("p", "tenue", texto));
+
+    const fila = el("div", "modal-botones");
+    const cerrar = (valor) => { fondo.remove(); responder(valor); };
+
+    const bNo = boton("Cancelar", "boton", () => cerrar(false));
+    const bSi = boton(aceptar || "Aceptar",
+                      "boton " + (peligro ? "boton-consultar" : "boton-principal"),
+                      () => cerrar(true));
+    fila.appendChild(bNo); fila.appendChild(bSi);
+    caja.appendChild(fila);
+
+    fondo.appendChild(caja);
+    fondo.onclick = (e) => { if (e.target === fondo) cerrar(false); };
+    document.body.appendChild(fondo);
+    bSi.focus();
+  });
 }
 
 export { el, boton };

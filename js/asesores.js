@@ -7,7 +7,7 @@
 
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { sb, registrarActividad, puede } from "./auth.js";
-import { el, boton } from "./pagos.js";
+import { el, boton, confirmar } from "./pagos.js";
 import { soles, fechaHora, ZONA } from "./datos.js";
 
 /* ------------------------------------------------------------
@@ -328,8 +328,12 @@ function panelRegistro(yo, personas, recargar) {
   bEliminar.onclick = async () => {
     if (!exigirSeleccion()) return;
     if (seleccionada.id === yo.id) { avisar("No puedes borrarte a ti mismo."); return; }
-    if (!confirm("¿Borrar a " + seleccionada.nombres + " " + seleccionada.apellidos +
-                 "? Pierde el acceso para siempre.")) return;
+    const seguro = await confirmar({
+      titulo: "¿Borrar a " + seleccionada.nombres + " " + seleccionada.apellidos + "?",
+      texto: "Pierde el acceso para siempre. Su cuenta y su perfil se eliminan.",
+      aceptar: "Sí, borrar", peligro: true
+    });
+    if (!seguro) return;
     const r = await borrarPersona(yo, seleccionada);
     if (!r.ok) { avisar(r.error, "error", r.detalle); return; }
     recargar();
@@ -386,8 +390,12 @@ function panelRegistro(yo, personas, recargar) {
       const bReset = boton("Restablecer", "boton boton-chico");
       bReset.onclick = async (e) => {
         e.stopPropagation();
-        if (!confirm("¿Generar una contraseña nueva para " + p.nombres + "?\n\n" +
-                     "La actual deja de servir y la nueva se muestra una sola vez.")) return;
+        const seguro = await confirmar({
+          titulo: "¿Generar una contraseña nueva para " + p.nombres + "?",
+          texto: "La actual deja de servir en ese momento. La nueva se muestra una sola vez.",
+          aceptar: "Sí, generar"
+        });
+        if (!seguro) return;
         bReset.disabled = true; bReset.textContent = "Generando…";
         const r = await restablecerContrasena(yo, p);
         bReset.disabled = false; bReset.textContent = "Restablecer";
@@ -680,8 +688,12 @@ function panelLista(yo, personas, conteos, recargar) {
 
         const bBorrar = boton("Borrar", "boton boton-chico boton-peligro");
         bBorrar.onclick = async () => {
-          if (!confirm("¿Borrar a " + p.nombres + " " + p.apellidos + "? Pierde el acceso para siempre."))
-            return;
+          const seguro = await confirmar({
+            titulo: "¿Borrar a " + p.nombres + " " + p.apellidos + "?",
+            texto: "Pierde el acceso para siempre.",
+            aceptar: "Sí, borrar", peligro: true
+          });
+          if (!seguro) return;
           const r = await borrarPersona(yo, p);
           if (!r.ok) alert(r.error); else recargar();
         };

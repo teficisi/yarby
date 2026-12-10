@@ -191,3 +191,33 @@ La tabla `verificaciones` solo aceptaba `verificado`, `enviado` y
 La vista `v_pagos` **no se tocó**: no conoce el estado nuevo, así que el
 estado se corrige en la aplicación leyendo la última acción de cada pago.
 Se hizo así a propósito, para no rehacer una vista que hoy funciona.
+
+---
+
+# Cuarta ronda · dos arreglos
+
+## 1. Fuera "Detectado por notificación, sin confirmar con el banco"
+
+Esa línea salía en todas las tarjetas y no aportaba nada: todos los pagos
+entran por notificación, así que decirlo en cada una era ruido.
+
+## 2. El botón Noti no respondía
+
+La causa: le había puesto una ventana de confirmación del navegador
+(`confirm`). Chrome la bloquea **en silencio** si alguna vez se marcó
+"no permitir más diálogos en esta página" — y cuando la bloquea,
+`confirm()` devuelve "cancelar" sin preguntar nada. El botón parecía
+roto y en realidad estaba obedeciendo un "no" que nadie dio.
+
+Arreglo: **Noti es ahora de un solo clic**, sin ventana. No hace falta
+confirmar porque se deshace con "Sí era un pago".
+
+Y como el mismo problema afectaba a los otros botones, se quitaron
+**todas** las ventanas del navegador. Donde sí hace falta confirmar
+—Borrar persona, Restablecer contraseña, Borrar simulados— ahora sale
+una ventana dentro de la propia página, con el mismo aspecto que el
+resto de la aplicación. Esa no la puede bloquear Chrome.
+
+Comprobado en navegador: al pulsar Noti, el movimiento sale de
+pendientes, el Total del mes baja, Operaciones baja y el contador
+Notis sube. Cero diálogos, cero errores en consola.
