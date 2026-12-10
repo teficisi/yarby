@@ -4,7 +4,7 @@
    y verificaciones pasa por aquí.
    ============================================================ */
 
-import { sb, registrarActividad } from "./auth.js";
+import { sb, registrarActividad } from "./auth.js?v=202612101247";
 
 /* Hora de Lima. Perú no tiene horario de verano: el desfase nunca cambia. */
 export const ZONA = "-05:00";

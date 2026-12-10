@@ -6,9 +6,9 @@
    ============================================================ */
 
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { sb, registrarActividad, puede } from "./auth.js";
-import { el, boton, confirmar } from "./pagos.js";
-import { soles, fechaHora, ZONA } from "./datos.js";
+import { sb, registrarActividad, puede } from "./auth.js?v=202612101247";
+import { el, boton, confirmar } from "./pagos.js?v=202612101247";
+import { soles, fechaHora, ZONA } from "./datos.js?v=202612101247";
 
 /* ------------------------------------------------------------
    Cliente aparte, solo para dar de alta cuentas.

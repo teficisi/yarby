@@ -221,3 +221,38 @@ resto de la aplicación. Esa no la puede bloquear Chrome.
 Comprobado en navegador: al pulsar Noti, el movimiento sale de
 pendientes, el Total del mes baja, Operaciones baja y el contador
 Notis sube. Cero diálogos, cero errores en consola.
+
+---
+
+# Quinta ronda · se acabó el Ctrl+Shift+R
+
+## El problema
+
+Al subir una versión nueva, el navegador seguía usando los archivos
+viejos que tenía guardados. Se comprobó midiendo: los tres JS llegaban
+con **0 bytes transferidos**, es decir, de caché. El servidor ya tenía
+lo nuevo y el navegador ni lo pedía.
+
+Eso explica por qué un cambio "no se veía" aunque estuviera subido, y
+por qué a veces la página salía a medias: HTML nuevo mezclado con JS
+viejo.
+
+## El arreglo
+
+Cada enlace a un `.js` y a un `.css` lleva ahora una versión con la
+fecha y hora, así:
+
+    <link rel="stylesheet" href="css/app.css?v=202612101247">
+    import { ... } from "./js/datos.js?v=202612101247";
+
+Como la dirección cambia, el navegador la ve como un archivo distinto y
+se lo baja. **Nadie tiene que hacer Ctrl+Shift+R nunca más.**
+
+## Qué tienes que hacer al subir cambios
+
+Antes de subir a GitHub, corre esto una vez en la carpeta del proyecto:
+
+    ./version.sh
+
+Pone la fecha y hora actual en todos los enlaces. Si se te olvida, el
+equipo seguirá viendo lo viejo hasta que se les venza la caché.

@@ -6,9 +6,9 @@
    una función de Postgres que comprueba el rol antes de escribir.
    ============================================================ */
 
-import { sb, puede } from "./auth.js";
-import { el, boton, confirmar } from "./pagos.js";
-import { soles } from "./datos.js";
+import { sb, puede } from "./auth.js?v=202612101247";
+import { el, boton, confirmar } from "./pagos.js?v=202612101247";
+import { soles } from "./datos.js?v=202612101247";
 
 const CANALES = [
   ["yape",          "Yape"],

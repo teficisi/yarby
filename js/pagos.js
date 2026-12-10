@@ -3,8 +3,8 @@
    ============================================================ */
 
 import { registrarVerificacion, soles, horaRelativa, fechaHora, historialDePago,
-         textoCrudoDePago } from "./datos.js";
-import { puede, registrarActividad } from "./auth.js";
+         textoCrudoDePago } from "./datos.js?v=202612101247";
+import { puede, registrarActividad } from "./auth.js?v=202612101247";
 
 /* Un pago es "nuevo" durante sus primeros 2 minutos */
 const VENTANA_NUEVO = 120000;

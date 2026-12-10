@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pagos recibidos</title>
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/app.css">
-<script src="js/config.js"></script>
+<link rel="stylesheet" href="css/base.css?v=202612101247">
+<link rel="stylesheet" href="css/app.css?v=202612101247">
+<script src="js/config.js?v=202612101247"></script>
 </head>
 <body>
 
@@ -98,12 +98,12 @@
 
 <script type="module">
 import { sb, exigirSesion, salir, puede, aplicarTema, temaGuardado, guardarTema,
-         encogerImagen, guardarFoto, quitarFoto } from "./js/auth.js";
+         encogerImagen, guardarFoto, quitarFoto } from "./js/auth.js?v=202612101247";
 import {
   listarPagos, escucharCambios, resumir, porCanal, porAsesor,
   soles, mesActual, nombreDelMes, mesesDisponibles, fechaHora
-} from "./js/datos.js";
-import { tarjetaDePago, filtrar, el, boton } from "./js/pagos.js";
+} from "./js/datos.js?v=202612101247";
+import { tarjetaDePago, filtrar, el, boton } from "./js/pagos.js?v=202612101247";
 
 let perfil = null;
 let pagos = [];
@@ -166,10 +166,10 @@ function construirNav() {
 /* Cada pestaña trae su módulo al abrirse. Si un archivo falta o falla,
    se cae ESA pestaña y nada más: el resto de la aplicación sigue viva. */
 const MODULOS = {
-  asesores:  { archivo: "./js/asesores.js",  funcion: "pintarAsesores"  },
-  actividad: { archivo: "./js/actividad.js", funcion: "pintarActividad" },
-  reportes:  { archivo: "./js/reportes.js",  funcion: "pintarReportes"  },
-  simulador: { archivo: "./js/simulador.js", funcion: "pintarSimulador" }
+  asesores:  { archivo: "./js/asesores.js?v=202612101247",  funcion: "pintarAsesores"  },
+  actividad: { archivo: "./js/actividad.js?v=202612101247", funcion: "pintarActividad" },
+  reportes:  { archivo: "./js/reportes.js?v=202612101247",  funcion: "pintarReportes"  },
+  simulador: { archivo: "./js/simulador.js?v=202612101247", funcion: "pintarSimulador" }
 };
 
 async function abrirPestana(id, pestanas, nav, boton) {

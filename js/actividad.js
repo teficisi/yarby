@@ -5,10 +5,10 @@
    desde la aplicación.
    ============================================================ */
 
-import { sb, puede } from "./auth.js";
-import { el, boton } from "./pagos.js";
-import { fechaHora, nombreDelMes, ZONA } from "./datos.js";
-import { ultimosMeses, cargarPdf } from "./reportes.js";
+import { sb, puede } from "./auth.js?v=202612101247";
+import { el, boton } from "./pagos.js?v=202612101247";
+import { fechaHora, nombreDelMes, ZONA } from "./datos.js?v=202612101247";
+import { ultimosMeses, cargarPdf } from "./reportes.js?v=202612101247";
 
 /* Nombres en castellano para lo que guarda la bitácora */
 const ACCIONES = {

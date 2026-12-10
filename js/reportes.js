@@ -4,10 +4,10 @@
    TEAM descarga únicamente los pagos que él mismo verificó.
    ============================================================ */
 
-import { sb, puede } from "./auth.js";
-import { el, boton } from "./pagos.js";
-import { soles, fechaHora, nombreDelMes, mesActual, ZONA } from "./datos.js";
-import { listarPersonas } from "./asesores.js";
+import { sb, puede } from "./auth.js?v=202612101247";
+import { el, boton } from "./pagos.js?v=202612101247";
+import { soles, fechaHora, nombreDelMes, mesActual, ZONA } from "./datos.js?v=202612101247";
+import { listarPersonas } from "./asesores.js?v=202612101247";
 
 /* ------------------------------------------------------------
    Librerías pesadas: se bajan solo cuando se pide una descarga.
