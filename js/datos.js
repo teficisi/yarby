@@ -29,7 +29,39 @@ export async function listarPagos(mes) {
     .order("ocurrido_en", { ascending: false });
 
   if (error) { console.error("listarPagos", error); return []; }
-  return data || [];
+
+  return await marcarNotis(data || [], desde, hasta);
+}
+
+/* ------------------------------------------------------------
+   Los pagos marcados como "noti".
+
+   Un aviso de crédito de Yape entra como un monto sin remitente,
+   igual que un pago. Cuando alguien pulsa Noti, se guarda una
+   verificación con accion 'noti' y ese movimiento deja de contar
+   como dinero.
+
+   La vista v_pagos no conoce ese estado —solo sabe de pendiente,
+   verificado y enviado—, así que el estado se corrige aquí, sin
+   tener que rehacer la vista.
+   ------------------------------------------------------------ */
+async function marcarNotis(pagos, desde, hasta) {
+  if (!pagos.length) return pagos;
+
+  const { data, error } = await sb
+    .from("verificaciones")
+    .select("pago_id, accion, creado_en")
+    .in("pago_id", pagos.map(p => p.id))
+    .order("creado_en", { ascending: true });
+
+  if (error) { console.warn("marcarNotis", error.message); return pagos; }
+
+  /* La última acción de cada pago manda */
+  const ultima = {};
+  (data || []).forEach(v => { ultima[v.pago_id] = v.accion; });
+
+  pagos.forEach(p => { if (ultima[p.id] === "noti") p.estado = "noti"; });
+  return pagos;
 }
 
 function siguienteMes(mes) {
@@ -92,35 +124,6 @@ export async function textoCrudoDePago(pagoId) {
   return { texto: data ? data.texto_crudo : null };
 }
 
-/* ------------------------------------------------------------
-   Todo lo que llegó del celular en el mes: los que entraron como
-   pago y los que la base rechazó por no serlo (créditos, promos).
-   Es lo que muestra la pastilla "Noti".
-   Las descartadas solo las lee FIX; para los demás vuelve vacía
-   y la pantalla lo dice en vez de quedarse en blanco.
-   ------------------------------------------------------------ */
-export async function listarNotificaciones(mes) {
-  const desde = mes + "-01T00:00:00" + ZONA;
-  const hasta = siguienteMes(mes) + "-01T00:00:00" + ZONA;
-
-  const [entraron, rechazadas] = await Promise.all([
-    sb.from("pagos")
-      .select("id, canal, monto, nombre_remitente, ocurrido_en, fuente, texto_crudo")
-      .gte("ocurrido_en", desde).lt("ocurrido_en", hasta)
-      .order("ocurrido_en", { ascending: false }),
-    sb.from("notificaciones_descartadas")
-      .select("id, texto_crudo, motivo, recibido_en")
-      .gte("recibido_en", desde).lt("recibido_en", hasta)
-      .order("recibido_en", { ascending: false })
-  ]);
-
-  return {
-    entraron:   entraron.data   || [],
-    rechazadas: rechazadas.data || [],
-    sinPermiso: !!rechazadas.error
-  };
-}
-
 /* Historial completo de un pago, para el detalle */
 export async function historialDePago(pagoId) {
   const { data } = await sb
@@ -135,19 +138,24 @@ export async function historialDePago(pagoId) {
    Resúmenes
    ------------------------------------------------------------ */
 export function resumir(pagos) {
-  const total = pagos.reduce((s, p) => s + Number(p.monto || 0), 0);
-  const pendientes = pagos.filter(p => p.estado === "pendiente");
+  /* Las notis no son plata: no suman al total ni cuentan como
+     operación. Si contaran, un aviso de crédito de S/ 2,000
+     inflaría el mes entero. */
+  const reales = pagos.filter(p => p.estado !== "noti");
+  const total  = reales.reduce((s, p) => s + Number(p.monto || 0), 0);
+
   return {
     total: total,
-    operaciones: pagos.length,
-    ticket: pagos.length ? total / pagos.length : 0,
-    pendientes: pendientes.length
+    operaciones: reales.length,
+    ticket: reales.length ? total / reales.length : 0,
+    pendientes: pagos.filter(p => p.estado === "pendiente").length,
+    notis: pagos.filter(p => p.estado === "noti").length
   };
 }
 
 export function porCanal(pagos) {
   const o = {};
-  pagos.forEach(p => {
+  pagos.filter(p => p.estado !== "noti").forEach(p => {
     const k = p.canal || "otro";
     if (!o[k]) o[k] = { nombre: p.canal_nombre || k, color: p.canal_color || "#888", n: 0, total: 0 };
     o[k].n++;
@@ -158,7 +166,7 @@ export function porCanal(pagos) {
 
 export function porAsesor(pagos) {
   const o = {};
-  pagos.forEach(p => {
+  pagos.filter(p => p.estado !== "noti").forEach(p => {
     if (!p.verificado_por) return;
     const k = p.verificado_por;
     if (!o[k]) o[k] = { nombre: p.verificado_por_nombre || "—", n: 0, total: 0 };

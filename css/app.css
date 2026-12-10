@@ -497,3 +497,7 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
 .celda-clave   { white-space: nowrap; }
 .clave-puntos  { letter-spacing: 3px; color: var(--texto-3); font-size: 15px; }
 .tabla-registro td .boton + .boton { margin-left: 6px; }
+
+/* Un movimiento marcado como "no era un pago" */
+.pago-noti        { opacity: .82; border-left: 4px solid var(--noti); }
+.pago-estado-noti { background: var(--alerta-fondo); color: var(--noti); }

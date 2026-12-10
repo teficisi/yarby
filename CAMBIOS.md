@@ -144,3 +144,50 @@ El bloque 10 del archivo `sql/01_seguridad_y_arreglos.sql`, el de
 `cambiar_contrasena`. Todo lo demás del archivo ya está aplicado.
 Mientras no lo corras, el botón **Cambiar** dirá que falta correr el SQL.
 El botón **Restablecer** sí funciona ya.
+
+
+---
+
+# Tercera ronda · Noti como acción, no como vista
+
+Antes "Noti" solo enseñaba el texto de la notificación. Ahora es una
+**acción de clasificación**, al mismo nivel que Verificar.
+
+## Para qué sirve
+
+Yape manda avisos de crédito que el lector no siempre distingue de un
+pago: entran como un monto **sin remitente**. El asesor pulsa **Noti**,
+ese movimiento sale de los pendientes y queda archivado en la pastilla
+Noti — igual que al verificar, pero marcado como "no era un pago".
+
+## Qué cambió
+
+| Dónde | Cambio |
+|---|---|
+| Botón naranja **Noti** | Marca el movimiento como notificación. Pide confirmación y se puede deshacer |
+| Pastilla **Noti** | Es un filtro normal: muestra los movimientos marcados así, con su tarjeta |
+| Enlace **Ver notificación** | Lo que antes hacía el botón naranja: enseña el texto tal como llegó |
+| Insignia de la tarjeta | "No era un pago", en naranja |
+| Deshacer | En una noti dice **"Sí era un pago"** y la devuelve a pendientes |
+| Botón rojo Consultar | No aparece en una noti: no hay nada que consultarle al banco |
+
+## Lo importante: las notis NO son dinero
+
+Un aviso de crédito de S/ 2,000 marcado como noti **deja de contar**:
+
+- No suma al **Total del mes**
+- No cuenta como **Operación**
+- No aparece en **Por canal** ni en **Por asesor**
+- Sí se cuenta aparte, en un indicador **Notis**
+
+Si no fuera así, un solo aviso de crédito te inflaría el cuadre del mes
+entero. Ese era justamente el problema de origen.
+
+## En la base de datos (ya aplicado)
+
+La tabla `verificaciones` solo aceptaba `verificado`, `enviado` y
+`deshecho`. Se amplió para aceptar también `noti`.
+
+La vista `v_pagos` **no se tocó**: no conoce el estado nuevo, así que el
+estado se corrige en la aplicación leyendo la última acción de cada pago.
+Se hizo así a propósito, para no rehacer una vista que hoy funciona.

@@ -33,7 +33,8 @@ export function tarjetaDePago(pago, perfil, alCambiar) {
   if (pago.fuente === "simulacion")
     insignias.appendChild(el("span", "pago-estado pago-estado-simulado", "SIMULADO"));
   insignias.appendChild(el("span", "pago-estado pago-estado-" + estado, {
-    pendiente: "Sin verificar", verificado: "Verificado", enviado: "Enviado"
+    pendiente: "Sin verificar", verificado: "Verificado",
+    enviado: "Enviado", noti: "No era un pago"
   }[estado] || estado));
   arriba.appendChild(insignias);
   caja.appendChild(arriba);
@@ -84,23 +85,41 @@ export function tarjetaDePago(pago, perfil, alCambiar) {
     if (estado === "pendiente") {
       acciones.appendChild(boton("Verificar", "boton boton-verificar",
         () => accion(pago, perfil, "verificado", alCambiar)));
+
+      /* NARANJA: esto no era un pago. Un aviso de crédito de Yape
+         entra como un monto sin remitente; al pulsar Noti sale de
+         los pendientes y queda archivado en la pastilla Noti, sin
+         sumar al total del mes. */
+      acciones.appendChild(boton("Noti", "boton boton-noti", () => {
+        if (!confirm("¿Marcar " + soles(pago.monto) + " como notificación?\n\n" +
+                     "Deja de contar como dinero y se va a la pastilla Noti. " +
+                     "Se puede deshacer."))
+          return;
+        accion(pago, perfil, "noti", alCambiar);
+      }));
+
     } else if (estado === "verificado") {
       acciones.appendChild(boton("Marcar enviado", "boton boton-chico",
         () => accion(pago, perfil, "enviado", alCambiar)));
     }
   }
 
-  /* Naranja: la notificación original. No escribe nada, solo muestra. */
-  acciones.appendChild(boton("Noti", "boton boton-noti", () => verNotificacion(pago)));
-
-  /* Rojo: abre WhatsApp. No cambia el estado del pago. */
-  acciones.appendChild(boton("Consultar ⚠", "boton boton-consultar",
-    () => consultarPorWhatsapp(pago, perfil)));
+  /* ROJO: pedir por WhatsApp que revisen el movimiento en la cuenta */
+  if (estado !== "noti") {
+    acciones.appendChild(boton("Consultar ⚠", "boton boton-consultar",
+      () => consultarPorWhatsapp(pago, perfil)));
+  }
 
   if (puede.verificarPagos(perfil) && estado !== "pendiente") {
-    acciones.appendChild(boton("Deshacer", "boton-enlace",
-      () => accion(pago, perfil, estado === "verificado" ? "deshecho" : "verificado", alCambiar)));
+    /* Enviado vuelve a verificado; verificado y noti vuelven a pendiente. */
+    const volverA = estado === "enviado" ? "verificado" : "deshecho";
+    acciones.appendChild(boton(
+      estado === "noti" ? "Sí era un pago" : "Deshacer",
+      "boton-enlace",
+      () => accion(pago, perfil, volverA, alCambiar)));
   }
+
+  acciones.appendChild(boton("Ver notificación", "boton-enlace", () => verNotificacion(pago)));
 
   acciones.appendChild(boton("Historial", "boton-enlace", () => verHistorial(pago)));
   caja.appendChild(acciones);

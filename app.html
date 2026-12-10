@@ -101,8 +101,7 @@ import { sb, exigirSesion, salir, puede, aplicarTema, temaGuardado, guardarTema,
          encogerImagen, guardarFoto, quitarFoto } from "./js/auth.js";
 import {
   listarPagos, escucharCambios, resumir, porCanal, porAsesor,
-  soles, mesActual, nombreDelMes, mesesDisponibles, fechaHora,
-  listarNotificaciones
+  soles, mesActual, nombreDelMes, mesesDisponibles, fechaHora
 } from "./js/datos.js";
 import { tarjetaDePago, filtrar, el, boton } from "./js/pagos.js";
 
@@ -245,6 +244,7 @@ function pintarIndicadores() {
   agregarIndicador(caja, "Sin verificar", String(r.pendientes), r.pendientes > 0);
   agregarIndicador(caja, "Total del mes", soles(r.total));
   agregarIndicador(caja, "Operaciones", String(r.operaciones));
+  if (r.notis) agregarIndicador(caja, "Notis", String(r.notis));
 }
 
 function agregarIndicador(padre, rotulo, valor, urgente) {
@@ -255,11 +255,6 @@ function agregarIndicador(padre, rotulo, valor, urgente) {
 }
 
 function pintarRejilla() {
-  /* La pastilla "Noti" no filtra pagos: enseña lo que llegó del
-     celular, tal cual, incluido lo que la base rechazó por no ser
-     un pago. Por eso tiene su propia pintura. */
-  if (estadoFiltro === "noti") { pintarNotificaciones(); return; }
-
   const visibles = filtrar(pagos, {
     estado: estadoFiltro,
     canal: document.getElementById("sel-canal").value,
@@ -277,82 +272,13 @@ function pintarRejilla() {
     const q = document.getElementById("busqueda").value.trim();
     vacio.textContent = q
       ? "No hay ningún pago que coincida con «" + q + "». Si el cliente dice que pagó, espera 2 minutos y busca otra vez. Si sigue sin salir, ese pago no existe."
-      : (pagos.length ? "Nada en esta vista." : "Todavía no hay pagos este mes.");
+      : estadoFiltro === "noti"
+        ? "Ningún movimiento marcado como notificación este mes. Cuando Yape mande un aviso de crédito y entre como un monto sin nombre, márcalo con el botón Noti y aparecerá aquí."
+        : (pagos.length ? "Nada en esta vista." : "Todavía no hay pagos este mes.");
   }
   document.getElementById("pie-rejilla").textContent =
-    pagos.length ? "Mostrando " + visibles.length + " de " + pagos.length + " pagos del mes." : "";
-}
-
-/* ============ PASTILLA NOTI ============ */
-async function pintarNotificaciones() {
-  const rejilla = document.getElementById("rejilla");
-  const vacio   = document.getElementById("vacio");
-  vacio.classList.add("oculto");
-  rejilla.innerHTML = "";
-  rejilla.appendChild(el("p", "tenue", "Buscando las notificaciones del mes…"));
-
-  const r = await listarNotificaciones(mes);
-
-  /* Si cambiaron de pestaña mientras cargaba, no pisamos lo que ya se ve */
-  if (estadoFiltro !== "noti") return;
-
-  rejilla.innerHTML = "";
-
-  const todas = [
-    ...r.entraron.map(n => ({
-      entro: true, texto: n.texto_crudo, cuando: n.ocurrido_en,
-      monto: n.monto, nombre: n.nombre_remitente, canal: n.canal, fuente: n.fuente
-    })),
-    ...r.rechazadas.map(n => ({
-      entro: false, texto: n.texto_crudo, cuando: n.recibido_en, motivo: n.motivo
-    }))
-  ].sort((a, b) => new Date(b.cuando) - new Date(a.cuando));
-
-  if (!todas.length) {
-    vacio.classList.remove("oculto");
-    vacio.textContent = "No llegó ninguna notificación este mes.";
-    document.getElementById("pie-rejilla").textContent = "";
-    return;
-  }
-
-  const MOTIVOS = {
-    NO_ES_PAGO:     "No era un pago (crédito, promoción o similar)",
-    SIN_REMITENTE:  "Sin remitente: un Yape recibido siempre trae nombre",
-    MONTO_INVALIDO: "Sin monto válido"
-  };
-
-  todas.forEach(n => {
-    const caja = el("article", "noti-tarjeta " + (n.entro ? "noti-entro" : "noti-fuera"));
-
-    const arriba = el("div", "noti-arriba");
-    arriba.appendChild(el("span", "noti-marca " + (n.entro ? "noti-marca-si" : "noti-marca-no"),
-      n.entro ? "Entró como pago" : "Descartada"));
-    arriba.appendChild(el("span", "mini", fechaHora(n.cuando)));
-    caja.appendChild(arriba);
-
-    if (n.entro) {
-      caja.appendChild(el("div", "noti-resumen",
-        soles(n.monto) + " · " + (n.nombre || "sin nombre") + " · " + (n.canal || "")));
-    } else {
-      caja.appendChild(el("div", "noti-resumen", MOTIVOS[n.motivo] || n.motivo));
-    }
-
-    if (n.texto) {
-      caja.appendChild(el("pre", "noti-crudo", n.texto));
-    } else {
-      caja.appendChild(el("p", "mini", n.fuente === "simulacion"
-        ? "Pago simulado: nunca hubo notificación."
-        : "Entró antes de que el lector guardara el texto."));
-    }
-
-    rejilla.appendChild(caja);
-  });
-
-  const pie = [];
-  pie.push(r.entraron.length + (r.entraron.length === 1 ? " entró como pago" : " entraron como pago"));
-  if (r.sinPermiso) pie.push("las descartadas solo las ve Sistemas (FIX)");
-  else pie.push(r.rechazadas.length + (r.rechazadas.length === 1 ? " descartada" : " descartadas"));
-  document.getElementById("pie-rejilla").textContent = pie.join(" · ") + ".";
+    pagos.length ? "Mostrando " + visibles.length + " de " + pagos.length +
+                   " movimientos del mes." : "";
 }
 
 function pintarCanales() {
