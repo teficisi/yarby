@@ -465,3 +465,35 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
   font-size: 24px; font-weight: 700; letter-spacing: 2px;
   color: var(--texto); user-select: all;
 }
+
+/* ============================================================
+   PASTILLA "NOTI" — lo que llegó del celular, tal cual
+   ============================================================ */
+.filtro-noti[aria-pressed="true"] { background: var(--noti); border-color: var(--noti); color: #fff; }
+.filtro-noti { color: var(--noti); border-color: color-mix(in srgb, var(--noti) 45%, transparent); }
+
+.noti-tarjeta {
+  background: var(--superficie); border: 1px solid var(--linea);
+  border-left: 4px solid var(--linea-fuerte);
+  border-radius: var(--radio); padding: 13px 15px;
+}
+.noti-entro { border-left-color: var(--ok); }
+.noti-fuera { border-left-color: var(--noti); }
+
+.noti-arriba {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; margin-bottom: 8px;
+}
+.noti-marca {
+  font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 999px;
+}
+.noti-marca-si { background: var(--ok-fondo);     color: var(--ok); }
+.noti-marca-no { background: var(--alerta-fondo); color: var(--noti); }
+.noti-resumen  { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+
+/* Columna de contraseña: los puntos son decorativos, no esconden
+   nada. La contraseña real está cifrada y no se puede leer. */
+.celda-clave   { white-space: nowrap; }
+.clave-puntos  { letter-spacing: 3px; color: var(--texto-3); font-size: 15px; }
+.tabla-registro td .boton + .boton { margin-left: 6px; }

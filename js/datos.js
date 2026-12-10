@@ -92,6 +92,35 @@ export async function textoCrudoDePago(pagoId) {
   return { texto: data ? data.texto_crudo : null };
 }
 
+/* ------------------------------------------------------------
+   Todo lo que llegó del celular en el mes: los que entraron como
+   pago y los que la base rechazó por no serlo (créditos, promos).
+   Es lo que muestra la pastilla "Noti".
+   Las descartadas solo las lee FIX; para los demás vuelve vacía
+   y la pantalla lo dice en vez de quedarse en blanco.
+   ------------------------------------------------------------ */
+export async function listarNotificaciones(mes) {
+  const desde = mes + "-01T00:00:00" + ZONA;
+  const hasta = siguienteMes(mes) + "-01T00:00:00" + ZONA;
+
+  const [entraron, rechazadas] = await Promise.all([
+    sb.from("pagos")
+      .select("id, canal, monto, nombre_remitente, ocurrido_en, fuente, texto_crudo")
+      .gte("ocurrido_en", desde).lt("ocurrido_en", hasta)
+      .order("ocurrido_en", { ascending: false }),
+    sb.from("notificaciones_descartadas")
+      .select("id, texto_crudo, motivo, recibido_en")
+      .gte("recibido_en", desde).lt("recibido_en", hasta)
+      .order("recibido_en", { ascending: false })
+  ]);
+
+  return {
+    entraron:   entraron.data   || [],
+    rechazadas: rechazadas.data || [],
+    sinPermiso: !!rechazadas.error
+  };
+}
+
 /* Historial completo de un pago, para el detalle */
 export async function historialDePago(pagoId) {
   const { data } = await sb

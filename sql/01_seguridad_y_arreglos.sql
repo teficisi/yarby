@@ -269,3 +269,42 @@ grant execute on function public.restablecer_contrasena(uuid) to authenticated;
 select relname, reloptions
 from pg_class
 where relname = 'v_pagos';
+
+
+-- ============================================================
+--  10. CAMBIAR LA CONTRASEÑA A UNA ELEGIDA
+--      Complementa a restablecer_contrasena: aquí el administrador
+--      escribe la que quiere. Igual de imposible LEER la anterior:
+--      auth.users guarda un hash, no la contraseña.
+-- ============================================================
+create or replace function public.cambiar_contrasena(p_id uuid, p_nueva text)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth, extensions
+as $$
+declare
+  quien   text := public.mi_rol();
+  destino text;
+begin
+  select rol into destino from public.perfiles where id = p_id;
+  if destino is null then raise exception 'NO_EXISTE'; end if;
+
+  if quien not in ('FIX','MAIN') then raise exception 'SIN_PERMISO'; end if;
+  if quien = 'MAIN' and destino = 'FIX' then
+    raise exception 'SIN_PERMISO: el Dueno no puede tocar una cuenta de Sistemas.';
+  end if;
+  if length(coalesce(p_nueva,'')) < 6 then raise exception 'CORTA'; end if;
+
+  update auth.users
+     set encrypted_password = crypt(p_nueva, gen_salt('bf')),
+         updated_at = now()
+   where id = p_id;
+
+  insert into public.actividad(perfil_id, rol, entidad, entidad_id, accion, detalle)
+  values (auth.uid(), quien, 'perfiles', p_id::text, 'editar', 'cambio la contrasena');
+end;
+$$;
+
+revoke all on function public.cambiar_contrasena(uuid, text) from public, anon;
+grant execute on function public.cambiar_contrasena(uuid, text) to authenticated;

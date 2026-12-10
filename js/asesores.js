@@ -197,6 +197,38 @@ export async function borrarPersona(yo, persona) {
 }
 
 /* ------------------------------------------------------------
+   Cambiar la contraseña a una que elige el administrador.
+   Solo FIX y MAIN, y MAIN nunca sobre una cuenta de Sistemas.
+   ------------------------------------------------------------ */
+export async function cambiarContrasena(yo, persona, nueva) {
+  if (!puede.esAdmin(yo))
+    return { ok: false, error: "Solo Sistemas (FIX) o el Dueño (MAIN) cambian contraseñas." };
+  if (!puede.editarA(yo, persona))
+    return { ok: false, error: "No puedes tocar la cuenta de alguien de rango " + persona.rol + "." };
+  if ((nueva || "").length < 6)
+    return { ok: false, error: "La contraseña debe tener 6 caracteres o más." };
+  if (nueva !== nueva.trim())
+    return { ok: false, error: "La contraseña empieza o termina con un espacio. Quítalo." };
+
+  const { error } = await sb.rpc("cambiar_contrasena", { p_id: persona.id, p_nueva: nueva });
+
+  if (error) {
+    const crudo = error.message || "";
+    if (crudo.includes("SIN_PERMISO"))
+      return { ok: false, error: "La base rechazó el cambio: no tienes rango para esa cuenta." };
+    if (crudo.includes("CORTA"))
+      return { ok: false, error: "La contraseña debe tener 6 caracteres o más." };
+    if (crudo.includes("cambiar_contrasena") && crudo.includes("does not exist"))
+      return { ok: false, error: "Falta correr el SQL en Supabase.", detalle: crudo };
+    return { ok: false, error: "No se pudo cambiar la contraseña.", detalle: crudo };
+  }
+
+  await registrarActividad(yo, "perfiles", persona.id, "editar",
+    "cambió la contraseña de " + persona.nombres + " " + persona.apellidos);
+  return { ok: true };
+}
+
+/* ------------------------------------------------------------
    Restablecer la contraseña.
 
    Las contraseñas se guardan cifradas y NO se pueden leer: ni
@@ -309,7 +341,7 @@ function panelRegistro(yo, personas, recargar) {
 
   const thead = document.createElement("thead");
   const filaCab = document.createElement("tr");
-  ["N°", "Nombres", "Apellidos", "DNI", "Rol", "Acceso"].forEach(t => {
+  ["N°", "Nombres", "Apellidos", "DNI", "Rol", "Contraseña", "Acceso"].forEach(t => {
     const th = document.createElement("th");
     th.textContent = t;
     filaCab.appendChild(th);
@@ -336,23 +368,36 @@ function panelRegistro(yo, personas, recargar) {
     if (!p.activo) tdRol.appendChild(el("span", "persona-marca", " DESACTIVADA"));
     tr.appendChild(tdRol);
 
-    /* Acceso: nunca la contraseña, solo la forma de darle una nueva */
+    /* Contraseña: los puntitos son fijos, no esconden nada.
+       Supabase guarda un hash irreversible, así que la contraseña
+       original no existe para mostrarla. Lo que sí se puede es
+       ponerle una nueva, y eso lo hacen FIX y MAIN. */
+    const tdClave = document.createElement("td");
+    tdClave.className = "celda-clave";
+    tdClave.appendChild(el("span", "clave-puntos", "••••••••"));
+    tr.appendChild(tdClave);
+
     const tdAcceso = document.createElement("td");
-    if (puede.editarA(yo, p)) {
-      const b = boton("Restablecer", "boton boton-chico");
-      b.onclick = async (e) => {
+    if (puede.esAdmin(yo) && puede.editarA(yo, p)) {
+      const bCambiar = boton("Cambiar", "boton boton-chico");
+      bCambiar.onclick = (e) => { e.stopPropagation(); abrirCambioDeClave(yo, p, avisar); };
+      tdAcceso.appendChild(bCambiar);
+
+      const bReset = boton("Restablecer", "boton boton-chico");
+      bReset.onclick = async (e) => {
         e.stopPropagation();
         if (!confirm("¿Generar una contraseña nueva para " + p.nombres + "?\n\n" +
                      "La actual deja de servir y la nueva se muestra una sola vez.")) return;
-        b.disabled = true; b.textContent = "Generando…";
+        bReset.disabled = true; bReset.textContent = "Generando…";
         const r = await restablecerContrasena(yo, p);
-        b.disabled = false; b.textContent = "Restablecer";
+        bReset.disabled = false; bReset.textContent = "Restablecer";
         if (!r.ok) { avisar(r.error, "error", r.detalle); return; }
         mostrarClaveNueva(p, r.clave);
       };
-      tdAcceso.appendChild(b);
+      tdAcceso.appendChild(bReset);
     } else {
-      tdAcceso.appendChild(el("span", "mini", "Rango superior"));
+      tdAcceso.appendChild(el("span", "mini",
+        puede.esAdmin(yo) ? "Rango superior" : "Solo FIX y MAIN"));
     }
     tr.appendChild(tdAcceso);
 
@@ -374,6 +419,75 @@ function panelRegistro(yo, personas, recargar) {
     panel.appendChild(el("div", "vacio", "Todavía no hay nadie registrado."));
 
   return panel;
+}
+
+/* Ventana para ponerle una contraseña concreta a alguien */
+function abrirCambioDeClave(yo, persona, avisar) {
+  const fondo = el("div", "modal-fondo");
+  const caja  = el("div", "modal-caja");
+
+  caja.appendChild(el("h3", null, "Cambiar contraseña"));
+  caja.appendChild(el("p", "tenue",
+    "Para " + persona.nombres + " " + persona.apellidos + " · DNI " + persona.dni));
+
+  const form = el("form", "formulario");
+
+  const env = el("div", "formulario-campo");
+  env.appendChild(el("label", "formulario-rotulo", "Contraseña nueva"));
+  const fClave = el("input", "campo-entrada");
+  fClave.type = "password";
+  fClave.placeholder = "6 caracteres o más";
+  fClave.autocomplete = "new-password";
+  fClave.required = true;
+  env.appendChild(fClave);
+  form.appendChild(env);
+
+  const bVer = boton("Ver", "boton boton-chico");
+  bVer.type = "button";
+  bVer.style.marginTop = "5px";
+  bVer.onclick = () => {
+    const viendo = fClave.type === "text";
+    fClave.type = viendo ? "password" : "text";
+    bVer.textContent = viendo ? "Ver" : "Ocultar";
+  };
+  env.appendChild(bVer);
+
+  caja.appendChild(el("p", "mini",
+    "La contraseña anterior no se puede consultar: Supabase la guarda cifrada " +
+    "y no hay forma de leerla. Esto la reemplaza."));
+
+  const aviso = el("div", "aviso oculto");
+  form.appendChild(aviso);
+
+  const fila = el("div", "modal-botones");
+  const bCancelar = boton("Cancelar", "boton", () => fondo.remove());
+  bCancelar.type = "button";
+  const bGuardar = boton("Guardar", "boton boton-principal");
+  bGuardar.type = "submit";
+  fila.appendChild(bCancelar); fila.appendChild(bGuardar);
+  form.appendChild(fila);
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    bGuardar.disabled = true; bGuardar.textContent = "Guardando…";
+    const r = await cambiarContrasena(yo, persona, fClave.value);
+    bGuardar.disabled = false; bGuardar.textContent = "Guardar";
+    if (!r.ok) {
+      aviso.className = "aviso aviso-error";
+      aviso.textContent = r.error;
+      if (r.detalle) aviso.appendChild(el("div", "aviso-detalle", "Detalle técnico: " + r.detalle));
+      aviso.classList.remove("oculto");
+      return;
+    }
+    fondo.remove();
+    avisar("Contraseña cambiada. Pásasela en persona a " + persona.nombres + ".", "ok");
+  };
+
+  caja.appendChild(form);
+  fondo.appendChild(caja);
+  fondo.onclick = (e) => { if (e.target === fondo) fondo.remove(); };
+  document.body.appendChild(fondo);
+  fClave.focus();
 }
 
 /* La contraseña nueva se ve una vez. No se guarda ni se vuelve a mostrar. */

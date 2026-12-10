@@ -111,3 +111,36 @@ dejo la expresión afinada a tu versión de Yape.
 - Contraseña mínima de 6 caracteres y sin bloqueo por intentos.
 - El detalle técnico de los errores se le muestra a cualquiera; debería
   verlo solo FIX.
+
+---
+
+# Segunda ronda · 10 de diciembre, tarde
+
+Cambios pedidos después de ver la demo publicada.
+
+| Cambio | Qué se hizo |
+|---|---|
+| El login no se ajustaba a la ventana | El marco ya no tiene ancho fijo de 1020 px: ocupa todo el espacio de donde se abra. Lo que se estira es el panel, no el texto — cada columna centra su contenido con un tope de ancho para que las líneas sigan siendo legibles. Probado en 1680, 1340 y 430 px de ancho |
+| "Noti" como pastilla | Nueva pastilla naranja junto a Sin verificar / Todos / Verificados / Enviados. Muestra TODO lo que llegó del celular en el mes: en verde lo que entró como pago, en naranja lo que la base descartó, con el motivo y el texto original |
+| Fuera "Lectura automática del banco" | La barra entera, su alerta y el botón "Actualizar ahora" |
+| Fuera "Ticket promedio" | Con Yape personal no aporta nada |
+| Contraseñas de FIX y MAIN | Columna **Contraseña** con los puntitos, y columna **Acceso** con dos botones: **Cambiar** (escribes la que quieras) y **Restablecer** (genera una y la muestra una vez) |
+
+## Lo que sigue sin poderse, y por qué
+
+**Ver la contraseña de alguien es imposible.** No es un permiso que falte: Supabase
+no guarda la contraseña, guarda un hash irreversible. Cuando alguien entra, se
+vuelve a calcular el hash y se compara. El texto original no existe en ninguna
+parte. Para mostrarlo habría que guardar aparte una copia legible de cada
+contraseña, y entonces cualquier fuga de la base entregaría las claves de todo
+el equipo — y como la gente reutiliza contraseñas, también sus correos y bancos.
+
+Por eso la columna muestra puntos fijos y al lado están Cambiar y Restablecer.
+Si alguien olvida la suya, no se recupera: se reemplaza. Igual que en el banco.
+
+## FALTA CORRER ESTO EN SUPABASE
+
+El bloque 10 del archivo `sql/01_seguridad_y_arreglos.sql`, el de
+`cambiar_contrasena`. Todo lo demás del archivo ya está aplicado.
+Mientras no lo corras, el botón **Cambiar** dirá que falta correr el SQL.
+El botón **Restablecer** sí funciona ya.

@@ -25,13 +25,6 @@
 
 <main class="app-cuerpo">
 
-  <!-- Estado de la lectura automática -->
-  <div class="lectura" id="lectura">
-    <div><span class="lectura-punto" id="lectura-punto"></span><span class="tenue" id="lectura-texto"></span></div>
-    <button class="boton boton-chico" id="btn-refrescar">Actualizar ahora</button>
-  </div>
-  <div class="aviso aviso-error oculto" id="lectura-alerta"></div>
-
   <!-- ====================== PAGOS ====================== -->
   <section id="seccion-pagos">
 
@@ -54,6 +47,7 @@
           <button class="filtro-pastilla" data-estado="todos"      aria-pressed="false">Todos</button>
           <button class="filtro-pastilla" data-estado="verificado" aria-pressed="false">Verificados</button>
           <button class="filtro-pastilla" data-estado="enviado"    aria-pressed="false">Enviados</button>
+          <button class="filtro-pastilla filtro-noti" data-estado="noti" aria-pressed="false">Noti</button>
         </div>
         <div class="filtros">
           <input class="campo-entrada filtro-busqueda" id="busqueda"
@@ -107,7 +101,8 @@ import { sb, exigirSesion, salir, puede, aplicarTema, temaGuardado, guardarTema,
          encogerImagen, guardarFoto, quitarFoto } from "./js/auth.js";
 import {
   listarPagos, escucharCambios, resumir, porCanal, porAsesor,
-  soles, mesActual, nombreDelMes, mesesDisponibles, fechaHora
+  soles, mesActual, nombreDelMes, mesesDisponibles, fechaHora,
+  listarNotificaciones
 } from "./js/datos.js";
 import { tarjetaDePago, filtrar, el, boton } from "./js/pagos.js";
 
@@ -115,10 +110,6 @@ let perfil = null;
 let pagos = [];
 let mes = mesActual();
 let estadoFiltro = "pendiente";
-
-/* La lectura automática del banco todavía no está conectada.
-   Cuando lo esté, esta variable guarda la hora de la última lectura. */
-let ultimaLectura = null;
 
 /* ============ ARRANQUE ============ */
 aplicarTema(temaGuardado());
@@ -130,7 +121,6 @@ if (perfil) {
   construirNav();
   await recargar();
   escucharCambios(() => recargar());
-  setInterval(pintarLectura, 30000);
 }
 
 /* ============ IDENTIDAD ============ */
@@ -229,7 +219,6 @@ async function recargar() {
   pintarRejilla();
   pintarCanales();
   pintarPorAsesor();
-  pintarLectura();
 }
 
 function pintarSelectorMes() {
@@ -256,7 +245,6 @@ function pintarIndicadores() {
   agregarIndicador(caja, "Sin verificar", String(r.pendientes), r.pendientes > 0);
   agregarIndicador(caja, "Total del mes", soles(r.total));
   agregarIndicador(caja, "Operaciones", String(r.operaciones));
-  agregarIndicador(caja, "Ticket promedio", r.operaciones ? soles(r.ticket) : "—");
 }
 
 function agregarIndicador(padre, rotulo, valor, urgente) {
@@ -267,6 +255,11 @@ function agregarIndicador(padre, rotulo, valor, urgente) {
 }
 
 function pintarRejilla() {
+  /* La pastilla "Noti" no filtra pagos: enseña lo que llegó del
+     celular, tal cual, incluido lo que la base rechazó por no ser
+     un pago. Por eso tiene su propia pintura. */
+  if (estadoFiltro === "noti") { pintarNotificaciones(); return; }
+
   const visibles = filtrar(pagos, {
     estado: estadoFiltro,
     canal: document.getElementById("sel-canal").value,
@@ -288,6 +281,78 @@ function pintarRejilla() {
   }
   document.getElementById("pie-rejilla").textContent =
     pagos.length ? "Mostrando " + visibles.length + " de " + pagos.length + " pagos del mes." : "";
+}
+
+/* ============ PASTILLA NOTI ============ */
+async function pintarNotificaciones() {
+  const rejilla = document.getElementById("rejilla");
+  const vacio   = document.getElementById("vacio");
+  vacio.classList.add("oculto");
+  rejilla.innerHTML = "";
+  rejilla.appendChild(el("p", "tenue", "Buscando las notificaciones del mes…"));
+
+  const r = await listarNotificaciones(mes);
+
+  /* Si cambiaron de pestaña mientras cargaba, no pisamos lo que ya se ve */
+  if (estadoFiltro !== "noti") return;
+
+  rejilla.innerHTML = "";
+
+  const todas = [
+    ...r.entraron.map(n => ({
+      entro: true, texto: n.texto_crudo, cuando: n.ocurrido_en,
+      monto: n.monto, nombre: n.nombre_remitente, canal: n.canal, fuente: n.fuente
+    })),
+    ...r.rechazadas.map(n => ({
+      entro: false, texto: n.texto_crudo, cuando: n.recibido_en, motivo: n.motivo
+    }))
+  ].sort((a, b) => new Date(b.cuando) - new Date(a.cuando));
+
+  if (!todas.length) {
+    vacio.classList.remove("oculto");
+    vacio.textContent = "No llegó ninguna notificación este mes.";
+    document.getElementById("pie-rejilla").textContent = "";
+    return;
+  }
+
+  const MOTIVOS = {
+    NO_ES_PAGO:     "No era un pago (crédito, promoción o similar)",
+    SIN_REMITENTE:  "Sin remitente: un Yape recibido siempre trae nombre",
+    MONTO_INVALIDO: "Sin monto válido"
+  };
+
+  todas.forEach(n => {
+    const caja = el("article", "noti-tarjeta " + (n.entro ? "noti-entro" : "noti-fuera"));
+
+    const arriba = el("div", "noti-arriba");
+    arriba.appendChild(el("span", "noti-marca " + (n.entro ? "noti-marca-si" : "noti-marca-no"),
+      n.entro ? "Entró como pago" : "Descartada"));
+    arriba.appendChild(el("span", "mini", fechaHora(n.cuando)));
+    caja.appendChild(arriba);
+
+    if (n.entro) {
+      caja.appendChild(el("div", "noti-resumen",
+        soles(n.monto) + " · " + (n.nombre || "sin nombre") + " · " + (n.canal || "")));
+    } else {
+      caja.appendChild(el("div", "noti-resumen", MOTIVOS[n.motivo] || n.motivo));
+    }
+
+    if (n.texto) {
+      caja.appendChild(el("pre", "noti-crudo", n.texto));
+    } else {
+      caja.appendChild(el("p", "mini", n.fuente === "simulacion"
+        ? "Pago simulado: nunca hubo notificación."
+        : "Entró antes de que el lector guardara el texto."));
+    }
+
+    rejilla.appendChild(caja);
+  });
+
+  const pie = [];
+  pie.push(r.entraron.length + (r.entraron.length === 1 ? " entró como pago" : " entraron como pago"));
+  if (r.sinPermiso) pie.push("las descartadas solo las ve Sistemas (FIX)");
+  else pie.push(r.rechazadas.length + (r.rechazadas.length === 1 ? " descartada" : " descartadas"));
+  document.getElementById("pie-rejilla").textContent = pie.join(" · ") + ".";
 }
 
 function pintarCanales() {
@@ -372,32 +437,6 @@ function pintarPorAsesor() {
     grafico.appendChild(fila);
   });
   caja.appendChild(grafico);
-}
-
-/* ============ ESTADO DE LA LECTURA ============ */
-function pintarLectura() {
-  const punto = document.getElementById("lectura-punto");
-  const texto = document.getElementById("lectura-texto");
-  const alerta = document.getElementById("lectura-alerta");
-
-  if (ultimaLectura === null) {
-    punto.className = "lectura-punto";
-    texto.textContent = "Lectura automática del banco: no conectada todavía.";
-    alerta.classList.add("oculto");
-    return;
-  }
-  const min = Math.floor((Date.now() - ultimaLectura) / 60000);
-  if (min <= 5) {
-    punto.className = "lectura-punto viva";
-    texto.textContent = "Conectado al banco. Actualizado hace " +
-      (min < 1 ? "menos de 1 minuto" : min + " min") + ".";
-    alerta.classList.add("oculto");
-  } else {
-    punto.className = "lectura-punto caida";
-    texto.textContent = "Sin actualizar hace " + min + " min. La conexión con el banco está caída.";
-    alerta.textContent = "NO rechaces ningún pago mientras diga esto: puede haber pagos reales que todavía no se ven.";
-    alerta.classList.remove("oculto");
-  }
 }
 
 /* ============ PERFIL ============ */
@@ -525,7 +564,6 @@ document.getElementById("btn-cerrar-perfil").onclick = () => {
 document.getElementById("sel-mes").onchange = (e) => { mes = e.target.value; recargar(); };
 document.getElementById("sel-canal").onchange = pintarRejilla;
 document.getElementById("busqueda").oninput = pintarRejilla;
-document.getElementById("btn-refrescar").onclick = recargar;
 
 document.getElementById("filtros-estado").onclick = (e) => {
   const b = e.target.closest(".filtro-pastilla");
